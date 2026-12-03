@@ -1,0 +1,9 @@
+clinic_id,mes_atencion,booked,attended,no_show,cancelled,rescheduled,ausentismo,cancelacion,anticipacion_promedio_horas
+aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,2026-11,0,3,1,2,1,0.25,0.333333,145.0
+aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,2026-12,2,0,0,0,0,,0.0,276.0
+bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,2026-11,0,5,0,0,0,0.0,0.0,114.0
+bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,2026-12,1,0,0,0,0,,0.0,313.0
+cccccccc-cccc-4ccc-8ccc-cccccccccccc,2026-11,0,2,2,1,0,0.5,0.2,138.2
+cccccccc-cccc-4ccc-8ccc-cccccccccccc,2026-12,0,1,0,0,0,0.0,0.0,157.5
+cccccccc-cccc-4ccc-8ccc-cccccccccccc,2027-01,0,0,0,0,1,,,
+cccccccc-cccc-4ccc-8ccc-cccccccccccc,2027-02,1,0,0,0,0,,0.0,1703.0

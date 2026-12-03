@@ -1,0 +1,8 @@
+practitioner_id,clinic_id,nombre,especialidad,vigente_desde,vigente_hasta,es_actual
+c1c1c1c1-0000-4000-8000-000000000001,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Dra. Ana Prueba,Medicina general,1900-01-01T00:00:00Z,9999-12-31T23:59:59Z,true
+c1c1c1c1-0000-4000-8000-000000000002,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Dr. Luis Mora,Pediatría,1900-01-01T00:00:00Z,2026-11-25T15:00:00Z,false
+c1c1c1c1-0000-4000-8000-000000000002,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Dr. Luis Mora,Medicina general,2026-11-25T15:00:00Z,9999-12-31T23:59:59Z,true
+c2c2c2c2-0000-4000-8000-000000000001,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Dra. Carmen Solís,Ginecología,1900-01-01T00:00:00Z,9999-12-31T23:59:59Z,true
+c2c2c2c2-0000-4000-8000-000000000003,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Dra. Elena Brenes,Medicina general,1900-01-01T00:00:00Z,9999-12-31T23:59:59Z,true
+c3c3c3c3-0000-4000-8000-000000000001,cccccccc-cccc-4ccc-8ccc-cccccccccccc,Dra. Camila Ríos,Medicina general,1900-01-01T00:00:00Z,9999-12-31T23:59:59Z,true
+c3c3c3c3-0000-4000-8000-000000000003,cccccccc-cccc-4ccc-8ccc-cccccccccccc,Dra. Valentina Cruz,Odontología,1900-01-01T00:00:00Z,9999-12-31T23:59:59Z,true
