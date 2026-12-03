@@ -1,0 +1,9 @@
+id,clinic_id,name,duration_minutes,specialty,active
+d1d1d1d1-0000-4000-8000-000000000001,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Consulta general,30,Medicina general,true
+d1d1d1d1-0000-4000-8000-000000000002,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Control de seguimiento,20,Medicina general,true
+d1d1d1d1-0000-4000-8000-000000000003,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa,Consulta pediátrica,30,Pediatría,true
+d2d2d2d2-0000-4000-8000-000000000001,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Consulta general,30,Medicina general,true
+d2d2d2d2-0000-4000-8000-000000000002,bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb,Consulta ginecológica,30,Ginecología,true
+d3d3d3d3-0000-4000-8000-000000000001,cccccccc-cccc-4ccc-8ccc-cccccccccccc,Consulta general,30,Medicina general,true
+d3d3d3d3-0000-4000-8000-000000000002,cccccccc-cccc-4ccc-8ccc-cccccccccccc,Control de seguimiento,20,Medicina general,true
+d3d3d3d3-0000-4000-8000-000000000004,cccccccc-cccc-4ccc-8ccc-cccccccccccc,Consulta odontológica,40,Odontología,true
