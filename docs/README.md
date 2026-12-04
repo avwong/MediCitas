@@ -1,0 +1,51 @@
+# Documentación de MediCitas
+
+Índice de la documentación. Los textos de cada documento son los originales; solo se dividieron por tema para que sea más fácil navegar y buscar. La numeración de las secciones (1 a 5 del diseño, 1 a 4 de las pruebas) se conserva.
+
+## Diseño (`01-diseno/`)
+
+| Documento | Qué contiene |
+|---|---|
+| [00-introduccion.md](01-diseno/00-introduccion.md) | Presentación del documento de diseño y tabla de estado por sección. |
+| [01-modelo-datos.md](01-diseno/01-modelo-datos.md) | Sección 1.1 y 1.2: visión general y diagramas entidad-relación (tenancy, agenda, expediente, auditoría). |
+| [02-normalizacion-indices.md](01-diseno/02-normalizacion-indices.md) | Secciones 1.3 a 1.5: normalización hasta 3FN, desnormalizaciones deliberadas e índices por especialidad (medición). |
+| [03-diccionario-datos.md](01-diseno/03-diccionario-datos.md) | Sección 1.6: diccionario de datos de `tenancy_db`, `agenda_db`, `expediente_db` y `audit_db`. |
+| [04-multitenancy.md](01-diseno/04-multitenancy.md) | Sección 2: estrategias consideradas, decisión, compromisos y RLS en `agenda_db`. |
+| [05-arquitectura.md](01-diseno/05-arquitectura.md) | Sección 3: servicios, invariantes, identidad y autorización, consistencia entre servicios. |
+| [06-seguridad-bd.md](01-diseno/06-seguridad-bd.md) | Sección 4: perfiles de PostgreSQL, aislamiento entre bases y auditoría append-only. |
+| [07-concurrencia-cache.md](01-diseno/07-concurrencia-cache.md) | Sección 5: nivel de aislamiento, candados, ciclo de vida de la cita, disponibilidad y caché. |
+
+## Pruebas (`02-pruebas/`)
+
+| Documento | Qué contiene |
+|---|---|
+| [01-verificacion-unitarias.md](02-pruebas/01-verificacion-unitarias.md) | Secciones 1 y 2: verificación completa con un comando, pruebas unitarias y comprobaciones estáticas. |
+| [02-integracion.md](02-pruebas/02-integracion.md) | Sección 3 (3.1 a 3.8): pruebas de integración contra la pila real. |
+| [03-trazabilidad.md](02-pruebas/03-trazabilidad.md) | Sección 4: qué prueba cubre cada requisito funcional y cada invariante. |
+
+## Etapa 2 (`03-etapa2/`)
+
+| Documento | Qué contiene |
+|---|---|
+| [01-contratos.md](03-etapa2/01-contratos.md) | Contratos de datos de la Etapa 2 (OLAP): lote crudo, warehouse, conjunto de control, cambios en el OLTP e indicadores. |
+
+`01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP) y crecerá con sus propios documentos (ETL, warehouse); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
+
+## Si buscas X, ve a Y
+
+| Si buscas… | Ve a |
+|---|---|
+| Diagramas ER de una tabla o servicio | [01-modelo-datos.md](01-diseno/01-modelo-datos.md) |
+| Por qué se normalizó o desnormalizó algo | [02-normalizacion-indices.md](01-diseno/02-normalizacion-indices.md) |
+| Medición de índices por especialidad | [02-normalizacion-indices.md](01-diseno/02-normalizacion-indices.md) (sección 1.5) |
+| Columnas, tipos y restricciones de una tabla | [03-diccionario-datos.md](01-diseno/03-diccionario-datos.md) |
+| Cómo se aíslan las clínicas (I5), RLS | [04-multitenancy.md](01-diseno/04-multitenancy.md) |
+| Qué servicios existen y qué hace cada uno | [05-arquitectura.md](01-diseno/05-arquitectura.md) |
+| Roles/perfiles de PostgreSQL, auditoría inmutable | [06-seguridad-bd.md](01-diseno/06-seguridad-bd.md) |
+| Doble reserva, candados, deadlocks, aislamiento | [07-concurrencia-cache.md](01-diseno/07-concurrencia-cache.md) |
+| Caché de disponibilidad, Redis, invalidación | [07-concurrencia-cache.md](01-diseno/07-concurrencia-cache.md) (sección 5.6) |
+| Cómo ejecutar todas las pruebas | [01-verificacion-unitarias.md](02-pruebas/01-verificacion-unitarias.md) |
+| Qué demuestra cada prueba de integración | [02-integracion.md](02-pruebas/02-integracion.md) |
+| Qué prueba cubre el requisito RFn o el invariante In | [03-trazabilidad.md](02-pruebas/03-trazabilidad.md) |
+| Formato del lote crudo, warehouse, indicadores (OLAP) | [03-etapa2/01-contratos.md](03-etapa2/01-contratos.md) |
+| Datos de control y resultados esperados | [../datos/control/README.md](../datos/control/README.md) |

@@ -2,7 +2,7 @@
 
 Plataforma SaaS multi-tenant de gestión de citas médicas. Una empresa la vende como servicio a muchas clínicas a la vez, y los datos de cada clínica permanecen estrictamente aislados.
 
-El sistema se compone de cuatro servicios en Go detrás de un proxy, con PostgreSQL, Redis y Keycloak. El diseño completo, las alternativas consideradas y sus compromisos están en [`docs/design.md`](docs/design.md).
+El sistema se compone de cuatro servicios en Go detrás de un proxy, con PostgreSQL, Redis y Keycloak. El diseño completo, las alternativas consideradas y sus compromisos están en [`docs/README.md`](docs/README.md) (índice de `docs/01-diseno/`).
 
 | Servicio | Responsabilidad | Requisitos | Base de datos |
 |---|---|---|---|
@@ -216,7 +216,7 @@ Reglas de las citas:
 - El desenlace solo se registra cuando ya pasó la hora de inicio de la cita.
 - Cancelar o reprogramar libera el espacio de inmediato: la siguiente consulta de disponibilidad ya lo ofrece.
 
-Cómo se resuelven dos reservas simultáneas por el mismo espacio, el nivel de aislamiento, los candados y la política de la caché están explicados en la sección 5 de [`docs/design.md`](docs/design.md).
+Cómo se resuelven dos reservas simultáneas por el mismo espacio, el nivel de aislamiento, los candados y la política de la caché están explicados en la sección 5 de [`docs/01-diseno/07-concurrencia-cache.md`](docs/01-diseno/07-concurrencia-cache.md).
 
 ### Expediente
 
@@ -331,7 +331,7 @@ docker compose --profile test run --build --rm leak-integration-test
 docker compose --profile test run --build --rm citas-api-integration-test
 ~~~
 
-Lo que demuestra cada una, y qué prueba cubre cada requisito y cada invariante, está en [`docs/pruebas.md`](docs/pruebas.md).
+Lo que demuestra cada una, y qué prueba cubre cada requisito y cada invariante, está en [`docs/02-pruebas/`](docs/README.md#pruebas-02-pruebas) (la trazabilidad, en [`docs/02-pruebas/03-trazabilidad.md`](docs/02-pruebas/03-trazabilidad.md)).
 
 ## Estructura
 
@@ -346,7 +346,7 @@ migrations/<servicio>/   migraciones por base de datos
 seed/                    datos de prueba
 keycloak/                realm, roles y clients
 deploy/                  PostgreSQL, pruebas de infraestructura y proxy
-docs/                    diseño (con concurrencia y caché) y pruebas
+docs/                    diseño (01-diseno/), pruebas (02-pruebas/) y Etapa 2 (03-etapa2/); índice en docs/README.md
 ~~~
 
 ## Estado

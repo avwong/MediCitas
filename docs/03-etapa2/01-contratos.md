@@ -350,7 +350,7 @@ Reprocesar un lote no duplica filas: la clave es (`lote_id`, `entidad`, `registr
 
 ## 4. Contrato 3: conjunto de control
 
-Un conjunto pequeño y reproducible, con resultados esperados que se pueden verificar a mano. Está en `datos/control/` y su descripción completa, con los cálculos, en [`datos/control/README.md`](../datos/control/README.md).
+Un conjunto pequeño y reproducible, con resultados esperados que se pueden verificar a mano. Está en `datos/control/` y su descripción completa, con los cálculos, en [`datos/control/README.md`](../../datos/control/README.md).
 
 | Carpeta | Contenido |
 | --- | --- |
