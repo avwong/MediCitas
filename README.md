@@ -46,7 +46,7 @@ La migración `0010` agrega versión y fecha de modificación a las citas y fech
 
 Para actualizar un volumen existente **sin borrarlo**, ejecutar `db-init`, las migraciones y `db-etl-grants` según [la guía de origen y extracción](docs/03-etapa2/04-origen-extraccion.md). Esa guía incluye las pruebas de backfill, versionado, privacidad y RLS. En PowerShell 7, `scripts/verify-p1-isolated.ps1` corre la regresión de la Etapa 1 en un proyecto de prueba separado.
 
-El extractor y Airflow todavía están pendientes; esta preparación de origen no constituye una ejecución completa del pipeline OLAP.
+El extractor ya produce lotes históricos e incrementales Parquet con corte consistente y recuperación. Ejecutar `docker compose --profile etl run --build --rm extractor run`; los modos, la relectura y las pruebas con PySpark están en la misma guía. Airflow y la integración del warehouse siguen pendientes.
 
 ## Autenticación
 

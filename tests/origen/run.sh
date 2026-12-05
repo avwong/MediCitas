@@ -42,7 +42,7 @@ check 'semilla histórica incluye los cinco estados' agenda_db 'SELECT count(DIS
 historical="$(sql -d agenda_db -c "SELECT md5(string_agg(id::text || status || COALESCE(closed_at,created_at)::text, ',' ORDER BY id)) FROM appointments")"
 
 # Forzar fallo después de deshabilitar/reponer el guard pero antes del COMMIT.
-sed '/^COMMIT;$/d' migrations/agenda/0010_olap_source.up.sql >/tmp/failed-migration.sql
+tr -d '\r' < migrations/agenda/0010_olap_source.up.sql | sed '/^COMMIT;$/d' >/tmp/failed-migration.sql
 printf '\nSELECT 1 / 0;\nCOMMIT;\n' >>/tmp/failed-migration.sql
 if PGUSER=agenda_owner PGPASSWORD="$AGENDA_DB_OWNER_PASSWORD" sql -d agenda_db -f /tmp/failed-migration.sql >/tmp/failed-migration.log 2>&1; then
   echo 'FAIL: injected migration error succeeded'; exit 1
