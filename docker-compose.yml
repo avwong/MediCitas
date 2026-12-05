@@ -2,6 +2,7 @@ name: medicitas
 
 include:
   - docker-compose.extract.yml
+  - docker-compose.airflow.yml
 
 # Configuración que comparten los cuatro servicios de MediCitas.
 x-service-environment: &service-environment
