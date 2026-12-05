@@ -29,6 +29,7 @@
 |---|---|
 | [01-contratos.md](03-etapa2/01-contratos.md) | Contratos de datos de la Etapa 2 (OLAP): lote crudo, warehouse, conjunto de control, cambios en el OLTP e indicadores. |
 | [02-scd2-profesional.md](03-etapa2/02-scd2-profesional.md) | Dimensión de profesional con SCD tipo 2: reglas aplicadas, límites y pruebas. |
+| [03-indicadores.md](03-etapa2/03-indicadores.md) | Los cuatro indicadores en Spark SQL: fórmulas, denominador nulo, desgloses, límites y pruebas. |
 
 `01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP) y crecerá con sus propios documentos (ETL, warehouse); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
 
@@ -50,4 +51,5 @@
 | Qué prueba cubre el requisito RFn o el invariante In | [03-trazabilidad.md](02-pruebas/03-trazabilidad.md) |
 | Formato del lote crudo, warehouse, indicadores (OLAP) | [03-etapa2/01-contratos.md](03-etapa2/01-contratos.md) |
 | Historial de versiones del profesional (SCD2) | [03-etapa2/02-scd2-profesional.md](03-etapa2/02-scd2-profesional.md) |
+| Fórmulas y consultas de los indicadores | [03-etapa2/03-indicadores.md](03-etapa2/03-indicadores.md) |
 | Datos de control y resultados esperados | [../datos/control/README.md](../datos/control/README.md) |

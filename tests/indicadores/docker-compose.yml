@@ -1,0 +1,17 @@
+# Pruebas de los indicadores (Spark SQL) en un contenedor. Desde la raíz del repositorio:
+#
+#   docker compose -f tests/indicadores/docker-compose.yml run --rm --build pruebas-indicadores
+#
+# Reutiliza la imagen de las pruebas del SCD2 (Java 17 y PySpark) y monta el
+# repositorio en solo lectura.
+name: medicitas-pruebas-indicadores
+
+services:
+  pruebas-indicadores:
+    build:
+      context: ../scd2
+      dockerfile: Dockerfile
+    image: medicitas-pruebas-scd2:dev
+    volumes:
+      - ../..:/app:ro
+    command: ["pytest", "tests/indicadores", "-v", "-p", "no:cacheprovider"]
