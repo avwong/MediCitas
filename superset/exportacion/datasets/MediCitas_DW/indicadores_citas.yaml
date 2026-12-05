@@ -1,0 +1,389 @@
+table_name: indicadores_citas
+main_dttm_col: null
+description: Los cuatro indicadores (superset/consultas/) unidos por clínica, mes y desglose
+default_endpoint: null
+offset: 0
+cache_timeout: 60
+catalog: null
+schema: medicitas_dw
+sql: "SELECT\n    a.nivel, a.clinic_id, a.clinica, a.mes_atencion, a.practitioner_id, a.profesional, a.service_id, a.servicio,\n    COALESCE(a.profesional, a.servicio, a.clinica) AS segmento,\n    a.booked, a.attended, a.no_show, a.cancelled, a.rescheduled, a.total,\n    b.ausentes, b.denominador AS denominador_ausentismo, b.ausentismo,\n    c.canceladas, c.denominador AS denominador_cancelacion, c.cancelacion,\n    d.horas_total, d.citas_base, d.anticipacion_promedio_horas\nFROM (\nWITH base AS (\n    SELECT\n        f.clinic_id,\n        c.nombre          AS clinica,\n        f.mes_atencion,\n        p.practitioner_id,\n        p.nombre          AS profesional,\n        p.vigente_desde   AS profesional_desde,\n        s.service_id,\n        s.nombre          AS servicio,\n        f.estado,\n        f.anticipacion_horas\n    FROM fact_cita f\n    LEFT JOIN dim_clinica     c ON f.clinica_sk     = c.clinica_sk\n    LEFT JOIN dim_profesional p ON f.profesional_sk = p.profesional_sk\n    LEFT\
+  \ JOIN dim_servicio    s ON f.servicio_sk    = s.servicio_sk\n),\nagrupado AS (\n    SELECT\n        CASE WHEN grouping(practitioner_id) = 0 THEN 'profesional'\n             WHEN grouping(service_id)      = 0 THEN 'servicio'\n             ELSE 'clinica' END                            AS nivel,\n        clinic_id,\n        max(clinica)                                       AS clinica,\n        mes_atencion,\n        practitioner_id,\n        CASE WHEN grouping(practitioner_id) = 0\n             THEN max_by(profesional, profesional_desde) END AS profesional,\n        service_id,\n        CASE WHEN grouping(service_id) = 0 THEN max(servicio) END AS servicio,\n        count_if(estado = 'booked')      AS booked,\n        count_if(estado = 'attended')    AS attended,\n        count_if(estado = 'no_show')     AS no_show,\n        count_if(estado = 'cancelled')   AS cancelled,\n        count_if(estado = 'rescheduled') AS rescheduled,\n        count(*)                         AS total\n    FROM\
+  \ base\n    GROUP BY GROUPING SETS (\n        (clinic_id, mes_atencion),\n        (clinic_id, mes_atencion, practitioner_id),\n        (clinic_id, mes_atencion, service_id)\n    )\n)\nSELECT\n    nivel, clinic_id, clinica, mes_atencion,\n    practitioner_id, profesional, service_id, servicio,\n    booked, attended, no_show, cancelled, rescheduled, total\nFROM agrupado\n) a\nJOIN (\nWITH base AS (\n    SELECT\n        f.clinic_id,\n        c.nombre          AS clinica,\n        f.mes_atencion,\n        p.practitioner_id,\n        p.nombre          AS profesional,\n        p.vigente_desde   AS profesional_desde,\n        s.service_id,\n        s.nombre          AS servicio,\n        f.estado,\n        f.anticipacion_horas\n    FROM fact_cita f\n    LEFT JOIN dim_clinica     c ON f.clinica_sk     = c.clinica_sk\n    LEFT JOIN dim_profesional p ON f.profesional_sk = p.profesional_sk\n    LEFT JOIN dim_servicio    s ON f.servicio_sk    = s.servicio_sk\n),\nagrupado AS (\n    SELECT\n      \
+  \  CASE WHEN grouping(practitioner_id) = 0 THEN 'profesional'\n             WHEN grouping(service_id)      = 0 THEN 'servicio'\n             ELSE 'clinica' END                            AS nivel,\n        clinic_id,\n        max(clinica)                                       AS clinica,\n        mes_atencion,\n        practitioner_id,\n        CASE WHEN grouping(practitioner_id) = 0\n             THEN max_by(profesional, profesional_desde) END AS profesional,\n        service_id,\n        CASE WHEN grouping(service_id) = 0 THEN max(servicio) END AS servicio,\n        count_if(estado = 'no_show')                        AS ausentes,\n        count_if(estado IN ('attended', 'no_show'))         AS denominador\n    FROM base\n    GROUP BY GROUPING SETS (\n        (clinic_id, mes_atencion),\n        (clinic_id, mes_atencion, practitioner_id),\n        (clinic_id, mes_atencion, service_id)\n    )\n)\nSELECT\n    nivel, clinic_id, clinica, mes_atencion,\n    practitioner_id, profesional, service_id,\
+  \ servicio,\n    ausentes, denominador,\n    ausentes / NULLIF(denominador, 0) AS ausentismo\nFROM agrupado\n) b ON a.nivel <=> b.nivel AND a.clinic_id <=> b.clinic_id AND a.mes_atencion <=> b.mes_atencion AND a.practitioner_id <=> b.practitioner_id AND a.service_id <=> b.service_id\nJOIN (\nWITH base AS (\n    SELECT\n        f.clinic_id,\n        c.nombre          AS clinica,\n        f.mes_atencion,\n        p.practitioner_id,\n        p.nombre          AS profesional,\n        p.vigente_desde   AS profesional_desde,\n        s.service_id,\n        s.nombre          AS servicio,\n        f.estado,\n        f.anticipacion_horas\n    FROM fact_cita f\n    LEFT JOIN dim_clinica     c ON f.clinica_sk     = c.clinica_sk\n    LEFT JOIN dim_profesional p ON f.profesional_sk = p.profesional_sk\n    LEFT JOIN dim_servicio    s ON f.servicio_sk    = s.servicio_sk\n),\nagrupado AS (\n    SELECT\n        CASE WHEN grouping(practitioner_id) = 0 THEN 'profesional'\n             WHEN grouping(service_id)\
+  \      = 0 THEN 'servicio'\n             ELSE 'clinica' END                            AS nivel,\n        clinic_id,\n        max(clinica)                                       AS clinica,\n        mes_atencion,\n        practitioner_id,\n        CASE WHEN grouping(practitioner_id) = 0\n             THEN max_by(profesional, profesional_desde) END AS profesional,\n        service_id,\n        CASE WHEN grouping(service_id) = 0 THEN max(servicio) END AS servicio,\n        count_if(estado = 'cancelled')                                       AS canceladas,\n        count_if(estado IN ('booked', 'attended', 'no_show', 'cancelled'))   AS denominador\n    FROM base\n    GROUP BY GROUPING SETS (\n        (clinic_id, mes_atencion),\n        (clinic_id, mes_atencion, practitioner_id),\n        (clinic_id, mes_atencion, service_id)\n    )\n)\nSELECT\n    nivel, clinic_id, clinica, mes_atencion,\n    practitioner_id, profesional, service_id, servicio,\n    canceladas, denominador,\n    canceladas\
+  \ / NULLIF(denominador, 0) AS cancelacion\nFROM agrupado\n) c ON a.nivel <=> c.nivel AND a.clinic_id <=> c.clinic_id AND a.mes_atencion <=> c.mes_atencion AND a.practitioner_id <=> c.practitioner_id AND a.service_id <=> c.service_id\nJOIN (\nWITH base AS (\n    SELECT\n        f.clinic_id,\n        c.nombre          AS clinica,\n        f.mes_atencion,\n        p.practitioner_id,\n        p.nombre          AS profesional,\n        p.vigente_desde   AS profesional_desde,\n        s.service_id,\n        s.nombre          AS servicio,\n        f.estado,\n        f.anticipacion_horas\n    FROM fact_cita f\n    LEFT JOIN dim_clinica     c ON f.clinica_sk     = c.clinica_sk\n    LEFT JOIN dim_profesional p ON f.profesional_sk = p.profesional_sk\n    LEFT JOIN dim_servicio    s ON f.servicio_sk    = s.servicio_sk\n),\nagrupado AS (\n    SELECT\n        CASE WHEN grouping(practitioner_id) = 0 THEN 'profesional'\n             WHEN grouping(service_id)      = 0 THEN 'servicio'\n             ELSE\
+  \ 'clinica' END                            AS nivel,\n        clinic_id,\n        max(clinica)                                       AS clinica,\n        mes_atencion,\n        practitioner_id,\n        CASE WHEN grouping(practitioner_id) = 0\n             THEN max_by(profesional, profesional_desde) END AS profesional,\n        service_id,\n        CASE WHEN grouping(service_id) = 0 THEN max(servicio) END AS servicio,\n        sum(CASE WHEN estado <> 'rescheduled' THEN anticipacion_horas END) AS horas_total,\n        count_if(estado <> 'rescheduled')                                  AS citas_base\n    FROM base\n    GROUP BY GROUPING SETS (\n        (clinic_id, mes_atencion),\n        (clinic_id, mes_atencion, practitioner_id),\n        (clinic_id, mes_atencion, service_id)\n    )\n)\nSELECT\n    nivel, clinic_id, clinica, mes_atencion,\n    practitioner_id, profesional, service_id, servicio,\n    horas_total, citas_base,\n    horas_total / NULLIF(citas_base, 0) AS anticipacion_promedio_horas\n\
+  FROM agrupado\n) d ON a.nivel <=> d.nivel AND a.clinic_id <=> d.clinic_id AND a.mes_atencion <=> d.mes_atencion AND a.practitioner_id <=> d.practitioner_id AND a.service_id <=> d.service_id"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: {}
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 8591a61e-0f0c-5d30-bc97-b163b3945f55
+metrics:
+- metric_name: sum_booked
+  verbose_name: Reservadas
+  metric_type: null
+  expression: SUM(booked)
+  description: null
+  d3format: null
+  currency: null
+  extra: {}
+  warning_text: null
+- metric_name: sum_attended
+  verbose_name: Atendidas
+  metric_type: null
+  expression: SUM(attended)
+  description: null
+  d3format: null
+  currency: null
+  extra: {}
+  warning_text: null
+- metric_name: sum_no_show
+  verbose_name: Ausentes
+  metric_type: null
+  expression: SUM(no_show)
+  description: null
+  d3format: null
+  currency: null
+  extra: {}
+  warning_text: null
+- metric_name: sum_cancelled
+  verbose_name: Canceladas
+  metric_type: null
+  expression: SUM(cancelled)
+  description: null
+  d3format: null
+  currency: null
+  extra: {}
+  warning_text: null
+- metric_name: sum_rescheduled
+  verbose_name: Reprogramadas
+  metric_type: null
+  expression: SUM(rescheduled)
+  description: null
+  d3format: null
+  currency: null
+  extra: {}
+  warning_text: null
+- metric_name: tasa_ausentismo
+  verbose_name: Tasa de ausentismo
+  metric_type: null
+  expression: SUM(ausentes) / NULLIF(SUM(denominador_ausentismo), 0)
+  description: ausentes / (atendidas + ausentes). Sin datos si el denominador es 0.
+  d3format: .1%
+  currency: null
+  extra: {}
+  warning_text: null
+- metric_name: tasa_cancelacion
+  verbose_name: Tasa de cancelación
+  metric_type: null
+  expression: SUM(canceladas) / NULLIF(SUM(denominador_cancelacion), 0)
+  description: canceladas / (reservadas + atendidas + ausentes + canceladas). No cuenta reprogramadas.
+  d3format: .1%
+  currency: null
+  extra: {}
+  warning_text: null
+- metric_name: anticipacion_horas
+  verbose_name: Anticipación promedio (horas)
+  metric_type: null
+  expression: SUM(horas_total) / NULLIF(SUM(citas_base), 0)
+  description: Promedio de horas entre creación y atención programada, sin reprogramadas.
+  d3format: .1f
+  currency: null
+  extra: {}
+  warning_text: null
+columns:
+- column_name: nivel
+  verbose_name: Desglose
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: clinica, profesional o servicio
+  python_date_format: null
+  extra: {}
+- column_name: clinic_id
+  verbose_name: Id de clínica
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: clinica
+  verbose_name: Clínica
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: mes_atencion
+  verbose_name: Mes de atención
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: practitioner_id
+  verbose_name: Id de profesional
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: profesional
+  verbose_name: Profesional
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: service_id
+  verbose_name: Id de servicio
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: servicio
+  verbose_name: Servicio
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: segmento
+  verbose_name: Segmento
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: Profesional, servicio o clínica según el desglose
+  python_date_format: null
+  extra: {}
+- column_name: booked
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: attended
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: no_show
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: cancelled
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: rescheduled
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: total
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: ausentes
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: denominador_ausentismo
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: canceladas
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: denominador_cancelacion
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: citas_base
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BIGINT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: ausentismo
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DOUBLE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: cancelacion
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DOUBLE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: horas_total
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DOUBLE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: anticipacion_promedio_horas
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DOUBLE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+version: 1.0.0
+database_uuid: d505b619-e69c-59fe-9a3e-c9bb0ee26d74

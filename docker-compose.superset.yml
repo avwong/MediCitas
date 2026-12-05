@@ -1,0 +1,86 @@
+# Dashboard de MediCitas en Apache Superset.
+#
+#   docker compose -f docker-compose.superset.yml up --build -d
+#
+# Superset consulta el warehouse por Spark Thrift Server (servicio `spark-thrift`,
+# puerto 10000, base `medicitas_dw`), nunca el OLTP. Los servicios se unen por
+# la red `medicitas-analitica`, que comparte con el warehouse.
+#
+# Para desarrollar sin el ETL: superset/dev/docker-compose.dw-prueba.yml levanta
+# un `spark-thrift` con el conjunto de control.
+name: medicitas-superset
+
+x-superset: &superset
+  build:
+    context: ./superset
+  image: medicitas-superset:4.1.1
+  environment: &superset-env
+    SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?defina SUPERSET_SECRET_KEY en .env}
+    SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:?defina SUPERSET_DB_PASSWORD en .env}
+    SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:-evaluador}
+    SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?defina SUPERSET_ADMIN_PASSWORD en .env}
+    SUPERSET_CACHE_TTL: ${SUPERSET_CACHE_TTL:-60}
+    SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+  volumes:
+    - ./superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+    - ./superset:/app/medicitas:ro
+  networks: [analitica]
+
+services:
+  superset-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: ${SUPERSET_DB_PASSWORD:?defina SUPERSET_DB_PASSWORD en .env}
+      POSTGRES_DB: superset
+    volumes:
+      - superset_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [analitica]
+
+  superset-redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [analitica]
+
+  superset-init:
+    <<: *superset
+    command: ["/bin/sh", "/app/medicitas/docker-init.sh"]
+    depends_on:
+      superset-db:
+        condition: service_healthy
+      superset-redis:
+        condition: service_healthy
+    restart: "no"
+
+  superset:
+    <<: *superset
+    command: ["gunicorn", "--bind", "0.0.0.0:8088", "--workers", "2", "--timeout", "120",
+              "--limit-request-line", "0", "--limit-request-field_size", "0", "superset.app:create_app()"]
+    ports:
+      - "127.0.0.1:${SUPERSET_PORT:-8088}:8088"
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8088/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  superset_db_data:
+
+networks:
+  analitica:
+    name: medicitas-analitica

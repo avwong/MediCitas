@@ -1,0 +1,78 @@
+table_name: ctl_estado_dw
+main_dttm_col: null
+description: Estado del warehouse y última carga completada
+default_endpoint: null
+offset: 0
+cache_timeout: -1
+catalog: null
+schema: medicitas_dw
+sql: null
+params: null
+template_params: null
+filter_select_enabled: false
+fetch_values_predicate: null
+extra: {}
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: d81cc4b0-5440-529c-9586-6d712347fd01
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: null
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: {}
+  warning_text: null
+columns:
+- column_name: estado
+  verbose_name: Estado
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: ultimo_lote_id
+  verbose_name: Último lote completado
+  is_dttm: false
+  is_active: true
+  type: VARCHAR
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: ultima_carga_terminada_en
+  verbose_name: Última carga terminada (UTC)
+  is_dttm: true
+  is_active: true
+  type: TIMESTAMP
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+- column_name: actualizado_en
+  verbose_name: Actualizado en (UTC)
+  is_dttm: true
+  is_active: true
+  type: TIMESTAMP
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: {}
+version: 1.0.0
+database_uuid: d505b619-e69c-59fe-9a3e-c9bb0ee26d74

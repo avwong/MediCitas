@@ -1,0 +1,228 @@
+dashboard_title: MediCitas · Indicadores de citas
+description: Citas, ausentismo, cancelación y anticipación por clínica.
+css: ''
+slug: indicadores-citas
+certified_by: null
+certification_details: null
+published: true
+uuid: 13a16ed7-e4eb-5399-a6dd-fe903f3c2727
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+    - ROW-0
+    - ROW-1
+    - ROW-2
+    parents:
+    - ROOT_ID
+  HEADER_ID:
+    id: HEADER_ID
+    type: HEADER
+    meta:
+      text: MediCitas · Indicadores de citas
+  CHART-ultima_carga:
+    type: CHART
+    id: CHART-ultima_carga
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-0
+    meta:
+      chartId: 1
+      width: 12
+      height: 18
+      sliceName: Última carga completada
+      uuid: b3d4d7ae-3a49-5dd5-a5d5-63c21a24df6b
+  ROW-0:
+    type: ROW
+    id: ROW-0
+    children:
+    - CHART-ultima_carga
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-citas_por_estado:
+    type: CHART
+    id: CHART-citas_por_estado
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 2
+      width: 6
+      height: 50
+      sliceName: Citas por estado
+      uuid: 96c02f02-1aeb-5e24-ae7a-1171d458a877
+  CHART-anticipacion:
+    type: CHART
+    id: CHART-anticipacion
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      chartId: 3
+      width: 6
+      height: 50
+      sliceName: Anticipación promedio de las reservas
+      uuid: 69ba1a41-5e11-5179-85a4-a3ef7864d9f7
+  ROW-1:
+    type: ROW
+    id: ROW-1
+    children:
+    - CHART-citas_por_estado
+    - CHART-anticipacion
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-tasa_ausentismo:
+    type: CHART
+    id: CHART-tasa_ausentismo
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    meta:
+      chartId: 4
+      width: 6
+      height: 50
+      sliceName: Tasa de ausentismo
+      uuid: 4eed3992-446f-5540-b09e-663fa5547831
+  CHART-tasa_cancelacion:
+    type: CHART
+    id: CHART-tasa_cancelacion
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    meta:
+      chartId: 5
+      width: 6
+      height: 50
+      sliceName: Tasa de cancelación
+      uuid: a90da5bc-40d2-5ae1-b0af-c5fbcfcdda61
+  ROW-2:
+    type: ROW
+    id: ROW-2
+    children:
+    - CHART-tasa_ausentismo
+    - CHART-tasa_cancelacion
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+metadata:
+  timed_refresh_immune_slices: []
+  expanded_slices: {}
+  refresh_frequency: 60
+  color_scheme: ''
+  label_colors: {}
+  shared_label_colors: {}
+  color_scheme_domain: []
+  cross_filters_enabled: false
+  native_filter_configuration:
+  - id: NATIVE_FILTER-b2fd99d6-3c7
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    name: Clínica
+    filterType: filter_select
+    targets:
+    - column:
+        name: clinica
+      datasetUuid: 8591a61e-0f0c-5d30-bc97-b163b3945f55
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+  - id: NATIVE_FILTER-ed3827b8-fe6
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    name: Mes de atención
+    filterType: filter_select
+    targets:
+    - column:
+        name: mes_atencion
+      datasetUuid: 8591a61e-0f0c-5d30-bc97-b163b3945f55
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+  - id: NATIVE_FILTER-3049a41f-c82
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: false
+      inverseSelection: false
+    name: Desglose
+    filterType: filter_select
+    targets:
+    - column:
+        name: nivel
+      datasetUuid: 8591a61e-0f0c-5d30-bc97-b163b3945f55
+    defaultDataMask:
+      extraFormData:
+        filters:
+        - col: nivel
+          op: IN
+          val: &id001
+          - clinica
+      filterState:
+        value: *id001
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+  chart_configuration: {}
+  global_chart_configuration:
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope: []
+  default_filters: '{}'
+version: 1.0.0

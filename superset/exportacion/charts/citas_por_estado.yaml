@@ -1,0 +1,45 @@
+slice_name: Citas por estado
+description: Cantidad de citas por estado y mes de atención programada. Reprogramada es un estado independiente de cancelada.
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  x_axis: mes_atencion
+  xAxisForceCategorical: true
+  x_axis_sort_asc: true
+  row_limit: 1000
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  orientation: vertical
+  y_axis_format: ',d'
+  tooltipTimeFormat: smart_date
+  rich_tooltip: true
+  show_value: false
+  truncateYAxis: false
+  y_axis_title_margin: 30
+  y_axis_title_position: Left
+  extra_form_data: {}
+  adhoc_filters: []
+  annotation_layers: []
+  forecastEnabled: false
+  time_grain_sqla: null
+  granularity_sqla: null
+  viz_type: echarts_timeseries_bar
+  metrics:
+  - sum_booked
+  - sum_attended
+  - sum_no_show
+  - sum_cancelled
+  - sum_rescheduled
+  groupby: []
+  y_axis_title: Citas
+  x_axis_title: Mes de atención
+  x_axis_title_margin: 15
+  stack: true
+  order_desc: false
+query_context: null
+cache_timeout: 60
+uuid: 96c02f02-1aeb-5e24-ae7a-1171d458a877
+version: 1.0.0
+dataset_uuid: 8591a61e-0f0c-5d30-bc97-b163b3945f55

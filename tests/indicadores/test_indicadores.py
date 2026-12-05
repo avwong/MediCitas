@@ -286,6 +286,18 @@ def test_un_profesional_con_dos_versiones_aparece_una_sola_vez(spark, tablas):
     assert sum(x["total"] for x in filas) == 5
 
 
+@pytest.mark.parametrize(
+    "archivo",
+    ["01_citas_por_estado.sql", "02_ausentismo.sql", "03_cancelacion.sql", "04_anticipacion.sql"],
+)
+def test_cada_nivel_solo_trae_su_propio_nombre(spark, tablas, archivo):
+    """En `clinica` no hay profesional ni servicio; en `profesional` no hay servicio; y al revés."""
+    df = ejecutar(spark, archivo)
+    assert por_nivel(df, "clinica").filter(F.col("profesional").isNotNull() | F.col("servicio").isNotNull()).count() == 0
+    assert por_nivel(df, "profesional").filter(F.col("servicio").isNotNull() | F.col("profesional").isNull()).count() == 0
+    assert por_nivel(df, "servicio").filter(F.col("profesional").isNotNull() | F.col("servicio").isNull()).count() == 0
+
+
 # --------------------------------------------------------------------------
 # Periodos vacíos y filtros
 # --------------------------------------------------------------------------

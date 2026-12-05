@@ -1,0 +1,42 @@
+slice_name: Tasa de ausentismo
+description: Ausentes / (atendidas + ausentes). Un mes sin atendidas ni ausentes aparece sin dato, no en cero.
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  x_axis: mes_atencion
+  xAxisForceCategorical: true
+  x_axis_sort_asc: true
+  row_limit: 1000
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  orientation: vertical
+  y_axis_format: .1%
+  tooltipTimeFormat: smart_date
+  rich_tooltip: true
+  show_value: false
+  truncateYAxis: false
+  y_axis_title_margin: 30
+  y_axis_title_position: Left
+  extra_form_data: {}
+  adhoc_filters: []
+  annotation_layers: []
+  forecastEnabled: false
+  time_grain_sqla: null
+  granularity_sqla: null
+  viz_type: echarts_timeseries_bar
+  metrics:
+  - tasa_ausentismo
+  groupby:
+  - segmento
+  y_axis_title: Ausentismo (%)
+  x_axis_title: Mes de atención
+  x_axis_title_margin: 15
+  stack: false
+  order_desc: false
+query_context: null
+cache_timeout: 60
+uuid: 4eed3992-446f-5540-b09e-663fa5547831
+version: 1.0.0
+dataset_uuid: 8591a61e-0f0c-5d30-bc97-b163b3945f55

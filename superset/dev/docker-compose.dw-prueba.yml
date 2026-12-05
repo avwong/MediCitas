@@ -1,0 +1,58 @@
+# Warehouse de prueba para desarrollar el dashboard SIN el ETL.
+#
+# Levanta Spark Thrift Server con las tablas del contrato 2 cargadas desde el
+# conjunto de control (datos/control/). Ocupa el lugar del warehouse real: el
+# servicio se llama `spark-thrift` y escucha en el puerto 10000, igual que el
+# que usara Superset en la pila completa.
+#
+# Metastore: Derby embebido en el volumen (el warehouse real usa Hive
+# Metastore). Los archivos Parquet quedan en /data/warehouse/<tabla>/.
+#
+#   docker compose -f superset/dev/docker-compose.dw-prueba.yml up -d
+name: medicitas-dw-prueba
+
+x-spark: &spark
+  image: apache/spark:3.5.3-python3
+  user: root
+  volumes:
+    - dw_datos:/data
+    - ../..:/app:ro
+    - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+  networks: [analitica]
+
+services:
+  dw-carga:
+    <<: *spark
+    working_dir: /data
+    environment:
+      PYTHONPATH: /app/spark/jobs
+    command:
+      - /opt/spark/bin/spark-submit
+      - /app/superset/dev/cargar_control.py
+
+  spark-thrift:
+    <<: *spark
+    working_dir: /data
+    depends_on:
+      dw-carga:
+        condition: service_completed_successfully
+    command:
+      - /opt/spark/bin/spark-submit
+      - --class
+      - org.apache.spark.sql.hive.thriftserver.HiveThriftServer2
+      - --name
+      - medicitas-thrift
+      - spark-internal
+    healthcheck:
+      test: ["CMD", "/opt/spark/bin/beeline", "-u", "jdbc:hive2://localhost:10000/medicitas_dw", "-e", "SELECT 1 FROM fact_cita LIMIT 1"]
+      interval: 10s
+      timeout: 30s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  dw_datos:
+
+networks:
+  analitica:
+    name: medicitas-analitica

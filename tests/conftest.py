@@ -5,7 +5,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from pyspark.sql import SparkSession
 
 RAIZ = Path(__file__).resolve().parents[1]
 CONTROL = RAIZ / "datos" / "control"
@@ -19,6 +18,8 @@ FORMATO_FECHA = "yyyy-MM-dd'T'HH:mm:ssX"
 @pytest.fixture(scope="session")
 def spark():
     """Spark local, en UTC (contrato 4: todo timestamp va en UTC)."""
+    from pyspark.sql import SparkSession  # import diferido: las pruebas e2e no necesitan Spark
+
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     sesion = (
         SparkSession.builder.master("local[2]")
