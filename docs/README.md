@@ -32,6 +32,8 @@
 | [03-indicadores.md](03-etapa2/03-indicadores.md) | Los cuatro indicadores en Spark SQL: fórmulas, denominador nulo, desgloses, límites y pruebas. |
 | [04-origen-extraccion.md](03-etapa2/04-origen-extraccion.md) | Versionado y roles ETL, extracción histórica/incremental, corte consistente, Parquet, recuperación, comandos y pruebas aisladas con PySpark. |
 | [05-airflow.md](03-etapa2/05-airflow.md) | DAG, selección y reproceso, reintentos, métricas, ejecución real y conexión pendiente de los jobs de Spark/warehouse. |
+| [06-entorno-reproducible.md](03-etapa2/06-entorno-reproducible.md) | Arranque, persistencia, verificación aislada, evidencia de Isaac e integración pendiente del grupo. |
+| [Generador de rendimiento](../datos/rendimiento/README.md) | Volumen, semilla, periodos, carga sintética aislada y reproducción de mediciones. |
 
 `01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP) y crecerá con sus propios documentos (ETL, warehouse); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
 
