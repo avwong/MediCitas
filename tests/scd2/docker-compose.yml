@@ -1,0 +1,17 @@
+# Pruebas del SCD2 en un contenedor. Desde la raíz del repositorio:
+#
+#   docker compose -f tests/scd2/docker-compose.yml run --rm --build pruebas-scd2
+#
+# Monta el repositorio en solo lectura: las pruebas leen datos/control/ y
+# spark/jobs/, y escriben sus Parquet temporales dentro del contenedor.
+name: medicitas-pruebas-scd2
+
+services:
+  pruebas-scd2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: medicitas-pruebas-scd2:dev
+    volumes:
+      - ../..:/app:ro
+    command: ["pytest", "tests/scd2", "-v", "-p", "no:cacheprovider"]

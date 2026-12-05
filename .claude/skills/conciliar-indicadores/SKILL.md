@@ -1,13 +1,13 @@
 ---
 name: conciliar-indicadores
-description: Concilia los indicadores calculados (CSV, consulta Spark SQL o salida del dashboard) contra datos/control/esperado/indicadores.csv y las fórmulas de docs/etapa2/contratos.md §6. Úsalo cuando se pida verificar ausentismo, cancelación, anticipación o citas por estado.
+description: Concilia los indicadores calculados (CSV, consulta Spark SQL o salida del dashboard) contra datos/control/esperado/indicadores.csv y las fórmulas de docs/03-etapa2/01-contratos.md §6. Úsalo cuando se pida verificar ausentismo, cancelación, anticipación o citas por estado.
 argument-hint: "[ruta del CSV o resultado a comparar]"
 allowed-tools: Read Grep Glob Bash(python *)
 ---
 
 # Conciliar indicadores contra el conjunto de control
 
-Compara `$ARGUMENTS` con `datos/control/esperado/indicadores.csv`. Contexto: `datos/control/README.md` (§6) y `docs/etapa2/contratos.md` (§6).
+Compara `$ARGUMENTS` con `datos/control/esperado/indicadores.csv`. Contexto: `datos/control/README.md` (§6) y `docs/03-etapa2/01-contratos.md` (§6).
 
 ## Fórmulas (las razones van en [0, 1])
 

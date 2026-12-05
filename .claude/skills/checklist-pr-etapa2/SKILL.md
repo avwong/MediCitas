@@ -11,9 +11,9 @@ Solo la usuaria lo invoca (`/checklist-pr-etapa2`). **No hagas commit ni push**;
 
 ## Pasos
 
-1. `git status` y `git diff main...HEAD --stat` para ver el alcance. El PR debe tocar solo la carpeta de su componente (`docs/etapa2/contratos.md` §1.5).
+1. `git status` y `git diff main...HEAD --stat` para ver el alcance. El PR debe tocar solo la carpeta de su componente (`docs/03-etapa2/01-contratos.md` §1.5).
 2. Revisa el diff contra esta lista y marca CUMPLE / INCUMPLE / N/A:
-   - **Contratos:** cumple `docs/etapa2/contratos.md`; si cambia un contrato, hay nueva versión en su sección 8 y los otros componentes están avisados.
+   - **Contratos:** cumple `docs/03-etapa2/01-contratos.md`; si cambia un contrato, hay nueva versión en su sección 8 y los otros componentes están avisados.
    - **Convenciones:** español `snake_case` sin tildes en el warehouse; UTC; cinco estados exactos.
    - **Privacidad:** sin `patient_id`, identificaciones, contactos ni notas en la capa analítica ni en los datos de prueba.
    - **Secretos:** nada de contraseñas, tokens ni `.env` en el diff (`grep` de `password`, `secret`, `token`). Solo variables de entorno y `.env.example`.

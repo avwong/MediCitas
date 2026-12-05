@@ -7,7 +7,7 @@ allowed-tools: Read Grep Glob Bash(python *)
 
 # Probar el SCD2 de `dim_profesional`
 
-Reglas: `docs/etapa2/contratos.md` §3.1 (regla 4) y §3.2. Datos: `datos/control/esperado/dim_profesional.csv` (7 filas) y `hechos.csv`.
+Reglas: `docs/03-etapa2/01-contratos.md` §3.1 (regla 4) y §3.2. Datos: `datos/control/esperado/dim_profesional.csv` (7 filas) y `hechos.csv`.
 
 ## Invariantes a comprobar sobre `$ARGUMENTS`
 
