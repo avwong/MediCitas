@@ -40,6 +40,14 @@ docker compose up --build
 
 Esto también es lo más simple si, después de actualizar el repositorio, una migración o la semilla fallan sobre un volumen creado con una versión anterior del esquema.
 
+## Origen para la Etapa 2
+
+La migración `0010` agrega versión y fecha de modificación a las citas y fecha de modificación a los profesionales. Las cuentas `agenda_etl` y `tenancy_etl` leen únicamente las columnas autorizadas; `db-etl-grants` aplica sus permisos después de migrar. Preparar también `AGENDA_ETL_DB_PASSWORD` y `TENANCY_ETL_DB_PASSWORD` en el entorno.
+
+Para actualizar un volumen existente **sin borrarlo**, ejecutar `db-init`, las migraciones y `db-etl-grants` según [la guía de origen y extracción](docs/03-etapa2/04-origen-extraccion.md). Esa guía incluye las pruebas de backfill, versionado, privacidad y RLS. En PowerShell 7, `scripts/verify-p1-isolated.ps1` corre la regresión de la Etapa 1 en un proyecto de prueba separado.
+
+El extractor y Airflow todavía están pendientes; esta preparación de origen no constituye una ejecución completa del pipeline OLAP.
+
 ## Autenticación
 
 Los tokens se piden a Keycloak con el client público `medicitas-cli`:
