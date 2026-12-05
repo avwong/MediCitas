@@ -28,6 +28,19 @@ DROP POLICY IF EXISTS etl_read ON services;
 CREATE POLICY etl_read ON services FOR SELECT TO agenda_etl USING (true);
 DROP POLICY IF EXISTS etl_read ON specialties;
 CREATE POLICY etl_read ON specialties FOR SELECT TO agenda_etl USING (true);
+
+-- SHARE exige privilegios de escritura/mantenimiento que el lector NO recibe.
+-- La única elevación es este bloqueo fijo, sin argumentos ni lectura de datos.
+CREATE OR REPLACE FUNCTION public.etl_lock_source() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    LOCK TABLE public.clinics, public.specialties, public.services,
+        public.practitioners, public.appointments IN SHARE MODE;
+END;
+$$;
+ALTER FUNCTION public.etl_lock_source() OWNER TO agenda_owner;
+REVOKE ALL ON FUNCTION public.etl_lock_source() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.etl_lock_source() TO agenda_etl;
 COMMIT;
 
 \connect tenancy_db
@@ -36,4 +49,13 @@ BEGIN;
 \set owner tenancy_owner
 \ir reset-etl-grants.sql
 GRANT SELECT (id, name) ON clinics TO tenancy_etl;
+CREATE OR REPLACE FUNCTION public.etl_lock_source() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    LOCK TABLE public.clinics IN SHARE MODE;
+END;
+$$;
+ALTER FUNCTION public.etl_lock_source() OWNER TO tenancy_owner;
+REVOKE ALL ON FUNCTION public.etl_lock_source() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.etl_lock_source() TO tenancy_etl;
 COMMIT;
