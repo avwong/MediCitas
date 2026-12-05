@@ -6,6 +6,8 @@ $testProject = 'medicitas-e2-check-' + [guid]::NewGuid().ToString('N').Substring
 $testConfigPath = Join-Path ([IO.Path]::GetTempPath()) "$testProject.json"
 $previousComposeFile = $env:COMPOSE_FILE
 $previousComposeProject = $env:COMPOSE_PROJECT_NAME
+$previousComposeProfiles = $env:COMPOSE_PROFILES
+$env:COMPOSE_PROFILES = 'oltp'
 Push-Location $repoRoot
 try {
     # Especificar -f evita heredar otro COMPOSE_FILE del llamador.
@@ -39,5 +41,7 @@ finally {
     else { $env:COMPOSE_FILE = $previousComposeFile }
     if ($null -eq $previousComposeProject) { Remove-Item Env:COMPOSE_PROJECT_NAME -ErrorAction SilentlyContinue }
     else { $env:COMPOSE_PROJECT_NAME = $previousComposeProject }
+    if ($null -eq $previousComposeProfiles) { Remove-Item Env:COMPOSE_PROFILES -ErrorAction SilentlyContinue }
+    else { $env:COMPOSE_PROFILES = $previousComposeProfiles }
     Pop-Location
 }

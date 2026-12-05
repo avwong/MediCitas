@@ -12,6 +12,8 @@ El Compose principal incluye `docker-compose.airflow.yml`; todos sus servicios l
 
 ## Arranque y operación
 
+La preparación actual de `.env.example` activa `COMPOSE_PROFILES=airflow`: `docker compose up --build -d` ya incorpora estos servicios. Los comandos específicos siguientes también sirven si se conserva una configuración anterior. Ver [arranque, persistencia e integración pendiente](06-entorno-reproducible.md).
+
 Agregar a la configuración local las variables nuevas de `.env.example`, sustituyendo los valores de desarrollo de `MEDICITAS_AIRFLOW_DB_PASSWORD`, `MEDICITAS_AIRFLOW_ADMIN_PASSWORD` y `MEDICITAS_AIRFLOW_JWT_SECRET`. No versionar ese archivo local. El inicializador genera el archivo de autenticación con permisos 0600 y ejecuta las migraciones de metadatos sin borrar volúmenes.
 
 ```sh
