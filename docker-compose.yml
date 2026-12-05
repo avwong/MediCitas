@@ -1,5 +1,8 @@
 name: medicitas
 
+include:
+  - docker-compose.extract.yml
+
 # Configuración que comparten los cuatro servicios de MediCitas.
 x-service-environment: &service-environment
   HTTP_ADDR: ":8080"
