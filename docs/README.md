@@ -31,6 +31,7 @@
 | [02-scd2-profesional.md](03-etapa2/02-scd2-profesional.md) | Dimensión de profesional con SCD tipo 2: reglas aplicadas, límites y pruebas. |
 | [03-indicadores.md](03-etapa2/03-indicadores.md) | Los cuatro indicadores en Spark SQL: fórmulas, denominador nulo, desgloses, límites y pruebas. |
 | [04-origen-extraccion.md](03-etapa2/04-origen-extraccion.md) | Versionado y roles ETL, extracción histórica/incremental, corte consistente, Parquet, recuperación, comandos y pruebas aisladas con PySpark. |
+| [05-airflow.md](03-etapa2/05-airflow.md) | DAG, selección y reproceso, reintentos, métricas, ejecución real y conexión pendiente de los jobs de Spark/warehouse. |
 
 `01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP) y crecerá con sus propios documentos (ETL, warehouse); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
 

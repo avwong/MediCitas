@@ -1,0 +1,87 @@
+# Reutiliza los servicios reales de Airflow. Origen y metadatos son efímeros;
+# ningún puerto del host ni volumen del proyecto de desarrollo se comparte.
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  origin:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    environment:
+      PGHOST: postgres
+      PGDATABASE: postgres
+    volumes: ["../..:/repo:ro"]
+    entrypoint: ["sh", "/repo/tests/origen/run.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  airflow-postgres:
+    extends:
+      file: ../../docker-compose.airflow.yml
+      service: airflow-postgres
+    volumes: !reset []
+    tmpfs: [/var/lib/postgresql/data]
+  airflow-init:
+    extends:
+      file: ../../docker-compose.airflow.yml
+      service: airflow-init
+  airflow-api:
+    extends:
+      file: ../../docker-compose.airflow.yml
+      service: airflow-api
+    ports: !reset []
+  airflow-scheduler:
+    extends:
+      file: ../../docker-compose.airflow.yml
+      service: airflow-scheduler
+    environment:
+      MEDICITAS_SCHEDULE: None
+      MEDICITAS_RETRY_SECONDS: "10"
+    volumes:
+      - ./scheduled_check.py:/opt/airflow/dags/scheduled_check.py:ro
+    depends_on: !override
+      airflow-init:
+        condition: service_completed_successfully
+      airflow-api:
+        condition: service_healthy
+      origin:
+        condition: service_completed_successfully
+  airflow-dag-processor:
+    extends:
+      file: ../../docker-compose.airflow.yml
+      service: airflow-dag-processor
+    environment:
+      MEDICITAS_SCHEDULE: None
+      MEDICITAS_RETRY_SECONDS: "10"
+    volumes:
+      - ./scheduled_check.py:/opt/airflow/dags/scheduled_check.py:ro
+  test:
+    extends:
+      file: ../../docker-compose.airflow.yml
+      service: airflow-init
+    environment:
+      MEDICITAS_SCHEDULE: None
+      MEDICITAS_RETRY_SECONDS: "10"
+      MEDICITAS_API_URL: http://airflow-api:8080
+    volumes:
+      - ../..:/repo:ro
+    command: ["python", "-m", "unittest", "discover", "-s", "/repo/tests/airflow", "-v"]
+    depends_on: !override
+      airflow-api:
+        condition: service_healthy
+      airflow-scheduler:
+        condition: service_healthy
+      airflow-dag-processor:
+        condition: service_healthy
+
+volumes:
+  olap_data:
+  airflow_logs:
+  airflow_runs:
+  airflow_auth:

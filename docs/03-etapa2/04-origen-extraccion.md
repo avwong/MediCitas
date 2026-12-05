@@ -1,6 +1,6 @@
 # Origen OLTP y extracción por lotes
 
-Este componente de Isaac prepara el origen (E2-1), extrae el histórico y los incrementos (E2-2, E2-3 y la parte de E2-4 de extracción), y limita los permisos ETL (parte de E2-10). Produce lotes crudos Parquet con checkpoint recuperable. Airflow y la integración del warehouse corresponden a bloques posteriores; todavía no se acredita un recorrido OLAP completo.
+Este componente de Isaac prepara el origen (E2-1), extrae el histórico y los incrementos (E2-2, E2-3 y la parte de E2-4 de extracción), y limita los permisos ETL (parte de E2-10). Produce lotes crudos Parquet con checkpoint recuperable. La coordinación está en [Airflow](05-airflow.md); la integración del warehouse sigue pendiente y todavía no se acredita un recorrido OLAP completo.
 
 La interfaz sigue [el contrato, secciones 2 y 5](01-contratos.md). No se modifican el SCD2, los indicadores ni el conjunto de control.
 
@@ -198,7 +198,7 @@ Son muestras locales, no percentiles ni una garantía de capacidad. En estas cor
 
 - El último commit anterior a la incorporación de contratos OLAP en la historia revisada es `a25cbe3c625df178ddc383884778700f63002539`. Es una referencia candidata de la Etapa 1; sin evidencia de la entrega oficial no se crea un tag de entrega.
 - No se ha recibido el entorno base del docente. Es necesario para la integración posterior de Spark, Hive, Thrift Server y Superset, no para estas pruebas de PostgreSQL 17.
-- Airflow, el generador de volumen y la integración final de componentes corresponden a bloques posteriores de Isaac, todavía no implementados en esta rama.
+- La orquestación está descrita en [05-airflow.md](05-airflow.md). El generador de volumen y la integración final de componentes corresponden al bloque posterior de Isaac.
 - Andrés mantiene ETL/warehouse; Alina mantiene SCD2/indicadores/Superset. Una interfaz mínima pendiente de sus implementaciones debe identificarse como tal y no usarse para afirmar un recorrido real exitoso.
 
 Referencias técnicas: [orden de triggers de PostgreSQL 17](https://www.postgresql.org/docs/17/sql-createtrigger.html), [permisos por columna](https://www.postgresql.org/docs/17/sql-grant.html), [políticas RLS](https://www.postgresql.org/docs/17/ddl-rowsecurity.html), [LOCK y snapshots](https://www.postgresql.org/docs/17/sql-lock.html), [cursores de Psycopg](https://www.psycopg.org/psycopg3/docs/advanced/cursors.html) y [Parquet en Arrow 17](https://arrow.apache.org/docs/17.0/python/parquet.html).
