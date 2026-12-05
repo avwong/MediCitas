@@ -19,6 +19,9 @@
 # los atributos de los roles, las contraseñas y los permisos.
 set -eu
 
+: "${AGENDA_ETL_DB_PASSWORD:?required: add AGENDA_ETL_DB_PASSWORD to the environment}"
+: "${TENANCY_ETL_DB_PASSWORD:?required: add TENANCY_ETL_DB_PASSWORD to the environment}"
+
 setup_service() {
   service="$1"
   owner_password="$2"
@@ -241,6 +244,56 @@ revoke_mutation_if_exists expediente_db expediente_app clinical_notes
 
 # Defensa en profundidad para la bitácora central, que solo admite inserciones.
 revoke_mutation_if_exists audit_db audit_app audit_log
+
+# setup_service reconstruye los permisos de app también en volúmenes existentes.
+# No debe reintroducir DELETE sobre citas después de aplicar la 0010.
+psql -v ON_ERROR_STOP=1 -d agenda_db <<'SQL'
+SELECT 'REVOKE DELETE, TRUNCATE ON appointments FROM agenda_app'
+WHERE EXISTS (
+  SELECT FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'version'
+)
+\gexec
+SQL
+
+setup_etl_role() {
+  service="$1"
+  password="$2"
+  psql -v ON_ERROR_STOP=1 -v etl="${service}_etl" -v db="${service}_db" \
+    -v etl_password="$password" <<'SQL'
+SELECT format('CREATE ROLE %I LOGIN', :'etl')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'etl')
+\gexec
+
+-- NOINHERIT no impide SET ROLE. Rechazar membresías inesperadas, en ambas
+-- direcciones, evita que ETL obtenga owner o que app adopte la política ETL.
+SELECT set_config('medicitas.etl_role', :'etl', false);
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT FROM pg_auth_members m JOIN pg_roles r ON r.oid IN (m.roleid, m.member)
+    WHERE r.rolname = current_setting('medicitas.etl_role')
+  ) THEN
+    RAISE EXCEPTION 'ETL role has unexpected memberships; review them before retrying';
+  END IF;
+END;
+$$;
+
+ALTER ROLE :"etl" WITH LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS PASSWORD :'etl_password';
+ALTER ROLE :"etl" SET timezone = 'UTC';
+REVOKE ALL ON DATABASE :"db" FROM :"etl";
+GRANT CONNECT ON DATABASE :"db" TO :"etl";
+\connect :db
+REVOKE ALL ON SCHEMA public FROM :"etl";
+GRANT USAGE ON SCHEMA public TO :"etl";
+SQL
+}
+
+# Solo identidad y conexión aquí. Las columnas/políticas se aplican después
+# de las migraciones mediante db-etl-grants, incluso en volúmenes existentes.
+setup_etl_role agenda "$AGENDA_ETL_DB_PASSWORD"
+setup_etl_role tenancy "$TENANCY_ETL_DB_PASSWORD"
 
 # Las restricciones de exclusión de las citas necesitan btree_gist. La
 # extensión se crea aquí, con la infraestructura, para que los roles de

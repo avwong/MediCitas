@@ -1,0 +1,25 @@
+# Pruebas destructivas solo dentro de esta base efímera, sin puertos ni volumen
+# del entorno de desarrollo. Requiere --force-recreate postgres entre corridas.
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  test:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    environment:
+      PGHOST: postgres
+      PGDATABASE: postgres
+    volumes:
+      - ../..:/repo:ro
+    entrypoint: ["sh", "/repo/tests/origen/run.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
