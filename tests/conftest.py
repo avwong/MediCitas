@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pyspark.sql import SparkSession
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = Path(__file__).resolve().parents[1]
 CONTROL = RAIZ / "datos" / "control"
 
 # El módulo bajo prueba vive en spark/jobs/.
