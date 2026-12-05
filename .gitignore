@@ -21,3 +21,7 @@ go.work.sum
 
 # Configuración local (se copia de .env.example)
 .env
+
+# Claude Code: configuracion personal (no se versiona)
+.claude/settings.local.json
+CLAUDE.local.md

@@ -76,7 +76,7 @@ ALTER TABLE practitioners
 -- PostgreSQL indexa el lado referenciado, pero no este
 -- Sin ellos, borrar o cambiar una especialidad recorre todos los servicios y profesionales
 -- Ninguna consulta de la aplicación los necesita hoy
--- La medición está en docs/design.md, sección 1.5
+-- La medición está en docs/01-diseno/02-normalizacion-indices.md, sección 1.5
 CREATE INDEX idx_services_specialty
     ON services (clinic_id, specialty_id);
 

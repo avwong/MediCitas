@@ -2,7 +2,7 @@
 
 Datos pequeños, inventados y reproducibles, con el resultado esperado calculado a mano. Sirven para comprobar que la extracción, el ETL, el SCD2 y los indicadores funcionan. No son el volumen de la Etapa 2.
 
-Referencia: [`docs/contratos.md`](../../docs/contratos.md), sección 4.
+Referencia: [`docs/03-etapa2/01-contratos.md`](../../docs/03-etapa2/01-contratos.md), sección 4.
 
 ## 1. Archivos
 
@@ -117,7 +117,7 @@ Intervalos semiabiertos: la versión nueva empieza exactamente donde termina la 
 
 ## 6. Indicadores esperados
 
-Fórmulas (ver `docs/contratos.md`, sección 6):
+Fórmulas (ver `docs/03-etapa2/01-contratos.md`, sección 6):
 
 - Ausentismo = `no_show` / (`attended` + `no_show`)
 - Cancelación = `cancelled` / (`booked` + `attended` + `no_show` + `cancelled`); no cuenta `rescheduled`
