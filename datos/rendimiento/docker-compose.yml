@@ -1,0 +1,66 @@
+# Proyecto independiente: no incluye semillas, servicios API ni volúmenes de desarrollo.
+name: medicitas-rendimiento
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    volumes: [benchmark_postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  db-init:
+    extends:
+      file: ../../docker-compose.yml
+      service: db-init
+    container_name: !reset null
+  migrate-tenancy:
+    extends:
+      file: ../../docker-compose.yml
+      service: migrate-tenancy
+    container_name: !reset null
+  migrate-agenda:
+    extends:
+      file: ../../docker-compose.yml
+      service: migrate-agenda
+    container_name: !reset null
+  db-etl-grants:
+    extends:
+      file: ../../docker-compose.yml
+      service: db-etl-grants
+  benchmark-init:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    environment:
+      PGHOST: postgres
+      PGUSER: agenda_owner
+      PGDATABASE: agenda_db
+      PGPASSWORD: ${AGENDA_DB_OWNER_PASSWORD:-agenda_owner_dev}
+    volumes: ["./init.sql:/init.sql:ro"]
+    entrypoint: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/init.sql"]
+    depends_on:
+      db-etl-grants:
+        condition: service_completed_successfully
+  generator:
+    profiles: ["generate"]
+    build:
+      context: ../..
+      dockerfile: extract/Dockerfile
+    env_file: ../../.env.example
+    working_dir: /repo
+    volumes: ["../..:/repo:ro"]
+    entrypoint: ["python", "/repo/datos/rendimiento/generate.py"]
+    depends_on:
+      benchmark-init:
+        condition: service_completed_successfully
+  extractor:
+    extends:
+      file: ../../docker-compose.extract.yml
+      service: extractor
+    depends_on: !override
+      benchmark-init:
+        condition: service_completed_successfully
+volumes:
+  benchmark_postgres:
+  olap_data:
