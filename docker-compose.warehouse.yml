@@ -25,6 +25,8 @@ services:
       POSTGRES_PASSWORD: ${HIVE_METASTORE_DB_PASSWORD:?defina HIVE_METASTORE_DB_PASSWORD en .env}
     volumes:
       - hive_metastore_db:/var/lib/postgresql/data
+      # Esquema oficial de Hive; solo se ejecuta cuando el volumen está vacío.
+      - ./deploy/warehouse/metastore-schema.sql:/docker-entrypoint-initdb.d/01-hive-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U hive -d metastore"]
       interval: 3s
@@ -43,7 +45,9 @@ services:
       hive-metastore-db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9083'"]
+      # Una llamada Thrift real: abrir y cerrar el puerto sin más hace que el
+      # metastore registre un error en cada comprobación.
+      test: ["CMD", "python3", "/opt/warehouse/metastore_vivo.py"]
       interval: 5s
       timeout: 3s
       retries: 40
