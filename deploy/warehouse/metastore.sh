@@ -21,6 +21,9 @@ cat > "$conf/hive-site.xml" <<XML
   <property><name>hive.metastore.schema.verification</name><value>false</value></property>
   <property><name>hive.metastore.warehouse.dir</name><value>file:///data/warehouse</value></property>
   <property><name>hive.metastore.event.db.notification.api.auth</name><value>false</value></property>
+  <!-- Hive activa por defecto el logging asíncrono de Log4j2, que necesita la
+       librería LMAX Disruptor; Spark no la incluye y el metastore no arranca. -->
+  <property><name>hive.async.log.enabled</name><value>false</value></property>
 </configuration>
 XML
 
