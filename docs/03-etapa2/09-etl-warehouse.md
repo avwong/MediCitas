@@ -26,7 +26,7 @@ medicitas_dw (Hive Metastore)  ◄── Spark Thrift Server ◄── Superset
 | Decisión | Alternativas descartadas | Motivo |
 | --- | --- | --- |
 | Spark en modo local **dentro del contenedor de Airflow** | Contenedor Spark aparte; entorno del docente | El DAG ya lanza comandos locales y puede detenerlos al vencer el tiempo. Un contenedor aparte exige el socket de Docker o un cliente remoto, y cancelar un job remoto en un reintento se complica. El entorno del docente no se recibió; el código de los jobs no cambia si llega. |
-| Metastore: servidor de **Hive 2.3.9** incluido en Spark 3.5.3, con PostgreSQL | Imagen de Hive 4 | Es la versión del cliente de Spark 3.5, así que no hay desfase de protocolo. Con Hive 4 hay incompatibilidades conocidas con ese cliente. |
+| Metastore: servidor de **Hive 2.3.9** incluido en Spark 3.5.3, con PostgreSQL y el **esquema creado por el script oficial de Hive** | Imagen de Hive 4; esquema creado automáticamente por DataNucleus | Es la versión del cliente de Spark 3.5, así que no hay desfase de protocolo; con Hive 4 hay incompatibilidades conocidas con ese cliente. La creación automática se bloqueaba en el primer `create_table` (ver más abajo). |
 | Publicar escribiendo **carpetas nuevas** y cambiando ubicaciones, con **vistas que bloquean** | Sobrescribir con respaldo; reescribir la tabla completa; Delta Lake o Iceberg | Nunca se toca lo visible, así que completar o revertir es trivial. Reescribir todo lo prohíbe E2-4. Delta e Iceberg resolverían la atomicidad por nosotros, pero el enunciado pide Parquet en Hive sin presuponer `MERGE` transaccional. |
 | Partición por **mes de atención** en la zona de la clínica | Día; clínica; sin partición | Los cuatro indicadores filtran por periodo de atención, así que Spark lee solo los meses pedidos. Un día genera particiones diminutas. Por clínica no reduce lo que lee un indicador mensual. |
 | Dimensión faltante → **cuarentena** | Miembro "desconocido" | Lo fija el contrato (sección 3.1, regla 5): no se esconden datos incompletos y el registro se reprocesa cuando la dimensión exista. |
@@ -71,6 +71,8 @@ La **recuperación** (`python -m medicitas_etl recover`, y también al inicio de
 ### Spark Thrift Server y las cachés
 
 Los jobs cambian el catálogo desde otro proceso. Por defecto, Thrift Server recuerda la ubicación y la lista de archivos de cada tabla y no vería ni el bloqueo ni los datos nuevos. `deploy/warehouse/spark-defaults.conf` fija `spark.sql.metadataCacheTTLSeconds = 2`, así que cada consulta vuelve a leer el catálogo como mucho 2 s después de un cambio.
+
+Ese TTL no basta solo: cada tabla expira por separado, así que un lector podía ver particiones nuevas con la compuerta todavía en `DISPONIBLE`. Por eso la publicación **espera más que el TTL dos veces** (`MEDICITAS_ESPERA_CACHE_SEGUNDOS`, 3 s): después de bloquear, para que todos vean el bloqueo antes de tocar datos, y antes de liberar, para que nadie combine la compuerta abierta con una ubicación vieja. Una publicación tarda unos 6 s más a cambio de no mostrar nunca un resultado parcial.
 
 La caché de Superset es de Alina ([04-dashboard-superset.md](04-dashboard-superset.md)): guarda resultados 60 s y no se invalida activamente. Un resultado en caché es completo (anterior a la publicación), nunca parcial. Durante el bloqueo, una consulta nueva falla en lugar de mostrar una mezcla.
 
@@ -130,11 +132,20 @@ Usan los dos lotes del conjunto de control convertidos a Parquet con la forma ex
 | `test_caida_antes_de_bloquear_no_cambia_lo_visible` | CA4: una caída en la preparación no cambia nada visible |
 | `test_lote_sin_manifiesto_completo_no_existe`, `test_conteo_distinto_al_manifiesto_se_rechaza` | E2-3 del lado del consumidor |
 
-Resultado del 6 de diciembre de 2026 (PySpark 3.5.3, metastore Derby local): **13 pruebas aprobadas**.
+Resultados del 6 de diciembre de 2026, con PySpark 3.5.3:
+
+| Entorno | Resultado |
+| --- | --- |
+| Metastore Derby local (como en el contenedor de pruebas) | 13 pruebas aprobadas |
+| **Hive Metastore 2.3.9 real con PostgreSQL 16** y el esquema de `metastore-schema.sql` (`MEDICITAS_METASTORE_URI` apuntando a él) | 13 pruebas aprobadas |
+| Lector en **otro proceso**, configurado como Thrift Server (TTL de 2 s), consultando cada 0,5 s mientras se publicaban los dos lotes | Sin la espera: vio 16 de 17 y 18 de 23 citas (resultado parcial). Con la espera: 0 → error de compuerta → 17 → error de compuerta → 23, sin conteos intermedios |
+
+El lector de la última fila reprodujo el problema que motivó la espera; no es una prueba automatizada del repositorio porque necesita un metastore compartido entre procesos.
 
 ## Pendiente y límites
 
-- **Sin verificar todavía en la pila completa.** Las pruebas validan la lógica con un metastore Derby en un solo proceso. Falta levantar `docker-compose.olap.yml` y comprobar: que el metastore 2.3.9 arranca con PostgreSQL, el recorrido DAG → warehouse → Thrift → Superset, que Thrift ve el bloqueo con el TTL de 2 s, y que las tablas siguen consultables tras reiniciar Spark y el metastore (CA1).
+- **Falta el recorrido completo en Docker:** DAG → warehouse → Thrift → Superset, y que las tablas sigan consultables tras reiniciar Spark y el metastore (CA1). El metastore con PostgreSQL, la publicación contra él y la compuerta vista desde otro proceso ya se verificaron fuera de Docker (tabla anterior).
+- **Volumen del metastore creado antes de este cambio:** si `hive_metastore_db` se creó con la creación automática del esquema, el script ya no se ejecuta y el metastore puede quedar a medias. Se borra solo ese volumen (los metadatos se regeneran con `warehouse-init`; los Parquet viven en `olap_data`): `docker compose down`, `docker volume rm medicitas_hive_metastore_db` y `docker compose up -d`.
 - E2-12 (optimización medida) y CA2 de extremo a extremo quedan para la integración.
 - La limpieza conserva la versión vigente y la anterior; no hay una política de retención configurable.
 - `ctl_lote` guarda la ejecución que aplicó cada lote, no cada reproceso.
