@@ -16,7 +16,7 @@ RUN useradd --uid 10001 --gid 0 --no-create-home --home-dir /tmp medicitas \
 # Driver JDBC de PostgreSQL para el metastore.
 ADD --chown=10001:0 https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar /opt/warehouse/lib/
 
-COPY --chown=10001:0 deploy/warehouse/metastore.sh deploy/warehouse/thrift.sh /opt/warehouse/
+COPY --chown=10001:0 deploy/warehouse/metastore.sh deploy/warehouse/thrift.sh deploy/warehouse/metastore_vivo.py /opt/warehouse/
 COPY --chown=10001:0 deploy/warehouse/spark-defaults.conf /opt/spark/conf/spark-defaults.conf
 
 ENV HOME=/tmp HADOOP_USER_NAME=medicitas
