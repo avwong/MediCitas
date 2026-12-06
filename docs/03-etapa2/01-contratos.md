@@ -206,6 +206,7 @@ Lo produce el ETL. Lo consumen los indicadores, el SCD2, el dashboard y las prue
 
 - Base de Hive: `medicitas_dw`. Cada tabla vive en `/data/warehouse/<tabla>/` en formato Parquet y está registrada en Hive Metastore.
 - Los consumidores leen los nombres `fact_cita`, `dim_*` y `ctl_*`. El mecanismo que impide ver resultados parciales durante una publicación o recuperación es interno del ETL y debe conservar esos nombres. Si requiere objetos intermedios (por ejemplo vistas), se documentan en este contrato.
+- Objetos intermedios: `fact_cita`, `dim_clinica`, `dim_servicio` y `dim_profesional` son **vistas** sobre las tablas físicas `fact_cita_datos`, `dim_clinica_datos`, `dim_servicio_datos` y `dim_profesional_datos`, con las mismas columnas. Fallan con un mensaje claro mientras `ctl_estado_dw` no esté `DISPONIBLE`. `dim_fecha` y las `ctl_*` son tablas. Los consumidores siguen usando los nombres del contrato; el detalle está en [09-etl-warehouse.md](09-etl-warehouse.md).
 - Las claves sustituyentes son enteros positivos, asignados en secuencia, **estables** entre cargas y nunca reutilizados. Las pruebas no dependen del valor numérico de una clave: comparan por clave de negocio.
 
 ### 3.1 Hecho: `fact_cita`
