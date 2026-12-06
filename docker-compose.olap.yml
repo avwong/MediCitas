@@ -1,0 +1,9 @@
+# Entrada opcional para cuando estén los dos componentes del equipo.
+# Conserva el nombre/proyecto y los volúmenes de docker-compose.yml.
+# No usar antes de recibir los archivos: Compose falla si alguno falta.
+name: medicitas
+
+include:
+  - docker-compose.yml
+  - docker-compose.warehouse.yml
+  - docker-compose.superset.yml
