@@ -69,6 +69,25 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Experimento de optimización medida (E2-12). Solo corre a pedido:
+  #   docker compose --profile experimento run --rm optimizacion --filas 2000000 --repeticiones 5
+  # Ver docs/03-etapa2/10-optimizacion.md.
+  optimizacion:
+    profiles: ["experimento"]
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    image: medicitas-airflow:dev
+    user: "10001:0"
+    entrypoint: ["/opt/spark-jobs/bin/python", "-m", "medicitas_etl.optimizacion"]
+    environment:
+      MEDICITAS_SPARK_DRIVER_MEMORY: ${MEDICITAS_OPTIMIZACION_DRIVER_MEMORY:-2g}
+    volumes:
+      - olap_data:/data
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+
   spark-thrift:
     <<: *warehouse
     entrypoint: ["/bin/sh", "/opt/warehouse/thrift.sh"]
