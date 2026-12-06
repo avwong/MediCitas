@@ -35,6 +35,7 @@
 | [06-entorno-reproducible.md](03-etapa2/06-entorno-reproducible.md) | Arranque, persistencia, verificación aislada, evidencia de Isaac e integración pendiente del grupo. |
 | [07-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) | Dashboard de Superset: gráficos, filtros, última carga, caché, importación automática y ejecución. |
 | [Generador de rendimiento](../datos/rendimiento/README.md) | Volumen, semilla, periodos, carga sintética aislada y reproducción de mediciones. |
+| [08-seguridad-superset.md](03-etapa2/08-seguridad-superset.md) | Seguridad de Superset: roles por clínica, RLS, sin SQL Lab, sin tablas base y pruebas CA7. |
 
 `01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP) y crecerá con sus propios documentos (ETL, warehouse); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
 
@@ -58,4 +59,5 @@
 | Historial de versiones del profesional (SCD2) | [03-etapa2/02-scd2-profesional.md](03-etapa2/02-scd2-profesional.md) |
 | Fórmulas y consultas de los indicadores | [03-etapa2/03-indicadores.md](03-etapa2/03-indicadores.md) |
 | Dashboard, filtros, caché y cómo levantar Superset | [03-etapa2/04-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) |
+| Roles, RLS y aislamiento entre clínicas en Superset | [03-etapa2/08-seguridad-superset.md](03-etapa2/08-seguridad-superset.md) |
 | Datos de control y resultados esperados | [../datos/control/README.md](../datos/control/README.md) |
