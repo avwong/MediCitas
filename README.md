@@ -2,7 +2,7 @@
 
 Plataforma SaaS multi-tenant de gestión de citas médicas. Una empresa la vende como servicio a muchas clínicas a la vez, y los datos de cada clínica permanecen estrictamente aislados.
 
-El sistema se compone de cuatro servicios en Go detrás de un proxy, con PostgreSQL, Redis y Keycloak. El diseño completo, las alternativas consideradas y sus compromisos están en [`docs/README.md`](docs/README.md) (índice de `docs/01-diseno/`).
+El sistema se compone de cuatro servicios en Go detrás de un proxy, con PostgreSQL, Redis y Keycloak (Etapa 1, núcleo transaccional). La Etapa 2 agrega una capa analítica por lotes: extracción, Airflow, Spark, un warehouse en Parquet catalogado en Hive Metastore, Spark Thrift Server y un dashboard en Superset (sección [Etapa 2](#etapa-2-capa-analítica)). El diseño completo, las alternativas consideradas y sus compromisos están en [`docs/README.md`](docs/README.md).
 
 | Servicio | Responsabilidad | Requisitos | Base de datos |
 |---|---|---|---|
@@ -22,7 +22,7 @@ cp .env.example .env
 docker compose up --build -d
 ~~~
 
-Un solo comando levanta la pila: crea una base de datos y tres perfiles PostgreSQL de menor privilegio por servicio (`owner`, `app` y `readonly`), aplica las migraciones, carga los datos semilla e importa el realm de Keycloak con sus roles, clients y usuarios de prueba. Los servicios esperan a que la base y Keycloak estén listos antes de arrancar. `.env.example` activa también Airflow; el DAG nace pausado y sus jobs de ETL/warehouse aún requieren la integración del equipo. La preparación, persistencia y límites están en [la guía del entorno](docs/03-etapa2/06-entorno-reproducible.md).
+Un solo comando levanta la pila completa de las dos etapas. Para el OLTP crea una base de datos y tres perfiles PostgreSQL de menor privilegio por servicio (`owner`, `app` y `readonly`), aplica las migraciones, carga los datos semilla e importa el realm de Keycloak con sus roles, clients y usuarios de prueba. Para la Etapa 2, `.env.example` activa `COMPOSE_FILE=docker-compose.olap.yml`: Airflow, el Hive Metastore con su esquema, el catálogo inicial del warehouse, Spark Thrift Server y Superset con su dashboard importado. Los servicios esperan a sus dependencias antes de arrancar; la primera vez tarda de 10 a 25 minutos. El DAG nace pausado. Versiones, puertos, recursos y persistencia están en [la página de la Etapa 2](docs/03-etapa2/00-arquitectura-y-entrega.md).
 
 `audit_app` es todavía más restrictivo: la bitácora central solo necesita `SELECT` e `INSERT`.
 
@@ -30,16 +30,28 @@ Un solo comando levanta la pila: crea una base de datos y tres perfiles PostgreS
 |---|---|
 | API (proxy) | http://localhost:8080 |
 | Keycloak | http://localhost:8081 (consola: `admin` / `admin_dev`) |
+| Airflow | http://localhost:8082 (`airflow` / `MEDICITAS_AIRFLOW_ADMIN_PASSWORD`) |
+| Superset | http://localhost:8088 (`evaluador` / `SUPERSET_ADMIN_PASSWORD`; una cuenta por clínica) |
 
 Para detener sin perder datos, usar `docker compose down` sin `-v`. No borrar volúmenes para resolver una migración: seguir la actualización indicada en la guía del entorno.
 
-## Origen para la Etapa 2
+## Etapa 2: capa analítica
 
-La migración `0010` agrega versión y fecha de modificación a las citas y fecha de modificación a los profesionales. Las cuentas `agenda_etl` y `tenancy_etl` leen únicamente las columnas autorizadas; `db-etl-grants` aplica sus permisos después de migrar. Preparar también `AGENDA_ETL_DB_PASSWORD` y `TENANCY_ETL_DB_PASSWORD` en el entorno.
+El recorrido es OLTP → extracción por lotes → Spark (transformación, validación y publicación) → Parquet catalogado en Hive Metastore → Spark Thrift Server → Superset, coordinado por el DAG `medicitas_olap` de Airflow. La arquitectura, las versiones, los cambios respecto de la Etapa 1 y la lista de entregables están en [`docs/03-etapa2/00-arquitectura-y-entrega.md`](docs/03-etapa2/00-arquitectura-y-entrega.md); el diagrama editable, en [`diagramas/etapa2-arquitectura.excalidraw`](diagramas/etapa2-arquitectura.excalidraw).
 
-Para actualizar un volumen existente **sin borrarlo**, ejecutar `db-init`, las migraciones y `db-etl-grants` según [la guía de origen y extracción](docs/03-etapa2/04-origen-extraccion.md). Esa guía incluye las pruebas de backfill, versionado, privacidad y RLS. En PowerShell 7, `scripts/verify-p1-isolated.ps1` corre la regresión de la Etapa 1 en un proyecto de prueba separado.
+Del OLTP solo cambiaron una migración nueva (`0010`, versión y fecha de modificación de citas y profesionales) y los roles de solo lectura `agenda_etl` y `tenancy_etl`. Para actualizar un volumen existente **sin borrarlo**, seguir [la guía de origen y extracción](docs/03-etapa2/04-origen-extraccion.md).
 
-El extractor ya produce lotes históricos e incrementales Parquet con corte consistente y recuperación. Ejecutar `docker compose --profile etl run --build --rm extractor run`; los modos, la relectura y las pruebas con PySpark están en la misma guía. Airflow ya coordina extracción, transformación, validación y carga mediante el perfil `airflow`; los jobs de Spark/warehouse siguen pendientes y el DAG falla explícitamente en ese punto. Ver [operación y pruebas de Airflow](docs/03-etapa2/05-airflow.md). El [generador reproducible de rendimiento](datos/rendimiento/README.md) trabaja en un Compose aislado, con volumen, semilla y periodo configurables. `scripts/verify-olap-isolated.ps1` comprueba instalación limpia y persistencia de la parte disponible sin tocar el entorno de trabajo.
+| Tarea | Cómo |
+| --- | --- |
+| Cargar el warehouse | En http://localhost:8082, activar `medicitas_olap` y dispararlo (selector `{"mode": "auto"}`). Se puede reprocesar un lote o un periodo sin editar código ([guía de Airflow](docs/03-etapa2/05-airflow.md)) |
+| Consultar el warehouse | `docker compose exec spark-thrift /opt/spark/bin/beeline -u jdbc:hive2://localhost:10000/medicitas_dw -e "SELECT estado, count(*) FROM fact_cita GROUP BY estado;"` |
+| Ver los indicadores | Dashboard en http://localhost:8088 ([guía del dashboard](docs/03-etapa2/04-dashboard-superset.md)) |
+| Generar volumen | [Generador de rendimiento](datos/rendimiento/README.md) |
+| Probar sobre la pila real (CA1, CA2, CA4) | `pwsh -File ./scripts/verify-warehouse.ps1` |
+| Experimento de optimización (E2-12) | `docker compose --profile experimento run --rm optimizacion --filas 2000000 --repeticiones 5` |
+| Pruebas por componente | Extracción, Airflow, ETL, SCD2, indicadores y Superset: comandos en [la matriz de trazabilidad](docs/03-etapa2/09-trazabilidad-etapa2.md) |
+| Regresión de la Etapa 1 (CA8) | `pwsh -File ./scripts/verify-p1-isolated.ps1` |
+| Limpiar sin perder datos | `docker compose down` (sin `-v`) |
 
 ## Autenticación
 
@@ -361,7 +373,27 @@ docs/                    diseño (01-diseno/), pruebas (02-pruebas/) y Etapa 2 (
 | JWT/OIDC, permisos, `clinic_id` firmado, saga RF1 y clientes entre servicios | — |
 | Disponibilidad, reserva y ciclo de vida de la cita con sus invariantes (I1, I2, I3, I4, I7), caché de disponibilidad en Redis (I8) y medición con y sin caché, y datos de ejemplo de horarios, bloqueos y citas | — |
 | Pruebas reales de privilegios, invariantes de auditoría, JWT/proxy, aislamiento multi-tenant, entrega de relays, citas, carrera, caché, historial, agenda del día, conteo por estado y fuga entre clínicas en los cuatro servicios | — |
+| Etapa 2: extracción incremental con corte consistente y recuperación, DAG de Airflow, ETL con PySpark (cuarentena, deduplicación y control de versiones), warehouse en Parquet y Hive Metastore con publicación recuperable, SCD tipo 2, cuatro indicadores en Spark SQL, dashboard de Superset con roles y RLS, y optimización medida | — |
+| Pruebas de la Etapa 2 por componente y sobre la pila real (CA1 a CA8); ver la [matriz de trazabilidad](docs/03-etapa2/09-trazabilidad-etapa2.md) | — |
 
 ## Declaración de uso de inteligencia artificial
 
 Se usó Claude como asistente durante el proyecto: propuso alternativas de diseño y nos brindó información para la toma de decisiones, ayudó a repartir las tareas entre los integrantes, ayudó a generar código, redactó la documentación, comentó los archivos y ejecutó pruebas para comprobar que todo funcionara.
+
+### Etapa 2
+
+**Herramientas.** Claude (Anthropic), en claude.ai y en Claude Code. El repositorio incluye en `.claude/` y `.agents/` las instrucciones y habilidades que usamos con el agente para revisar contratos, conciliar indicadores, probar el SCD2 y revisar los PR; no forman parte del sistema en ejecución.
+
+**Dónde se usó.**
+
+- Planificación: lectura del enunciado, reparto del trabajo en tres áreas y revisión del reparto contra la rúbrica.
+- ETL, warehouse y optimización (Andrés): Claude propuso las alternativas (dónde ejecutar Spark, cómo publicar sin resultados parciales, Delta Lake e Iceberg, Terraform, nube) con sus ventajas y costos; las decisiones las tomó Andrés. Claude escribió el código de `spark/jobs/medicitas_etl/`, `warehouse/ddl/`, `deploy/warehouse/`, `docker-compose.warehouse.yml`, `tests/etl/`, `scripts/verify-warehouse.ps1` y sus guías, y diagnosticó los fallos que aparecieron al levantar la pila (logging asíncrono del metastore, bloqueo de la creación automática de su esquema, orden de arranque de Superset y la caché de Thrift Server).
+- Origen, extracción, Airflow y entorno (Isaac), y contratos, SCD2, indicadores y Superset (Alina): apoyo en el diseño, el código, las pruebas y la documentación de cada componente.
+
+**Qué verificamos nosotros.**
+
+- Corrimos la pila completa en nuestra máquina con `docker compose up --build -d`, disparamos el DAG desde Airflow y consultamos el warehouse por Spark Thrift Server.
+- Ejecutamos `scripts/verify-warehouse.ps1` contra la pila real: 8 de 8 comprobaciones de CA1, CA2 y CA4, incluida la recuperación tras matar el proceso de publicación.
+- Corrimos el experimento de optimización en nuestra máquina y comparamos sus métricas con las del entorno de Claude.
+- Los resultados esperados del conjunto de control (`datos/control/esperado/`) se calcularon a mano y no se modificaron para que pasaran las pruebas.
+- Cada integrante revisó las decisiones y el código de su componente para poder sostenerlos en la defensa.
