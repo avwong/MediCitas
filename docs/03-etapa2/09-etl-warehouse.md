@@ -161,9 +161,22 @@ Usa la API, Keycloak, Airflow, el ETL, Hive Metastore y Spark Thrift Server real
 
 `-SkipCA4` omite la última parte. Sale con código distinto de cero si alguna comprobación falla.
 
+Resultado del 6 de diciembre de 2026 en la máquina del grupo (i3-9100F, Docker con 4 CPU y 7,7 GiB), **8 de 8 comprobaciones aprobadas**:
+
+| Comprobación | Resultado |
+| --- | --- |
+| CA2 crear | La cita reservada por la API llegó al warehouse como `booked` |
+| CA2 cancelar | La misma fila pasó a `cancelled`, versión 1 → 2 |
+| CA2 sin duplicados | 114 → 115 citas |
+| CA2 reprogramación | Original `rescheduled`; la nueva `booked` apunta a la original |
+| CA2 reprogramación sin fusionar | 115 → 117 citas |
+| CA1 reinicio | 117 citas antes y después de reiniciar el metastore y Thrift Server; 13 tablas y vistas registradas |
+| CA4 bloqueo tras matar load | Tras `kill -9` en plena publicación, las consultas solo vieron el rechazo de la compuerta |
+| CA4 recuperación | DAG en verde con 2 intentos de `load`; 117 → 118 citas; `ctl_estado_dw` en `DISPONIBLE` |
+
 ## Pendiente y límites
 
-- **Recorrido en Docker verificado a mano el 6 de diciembre de 2026** en la máquina del grupo: el DAG terminó en verde, publicó 113 citas de la semilla y un incremental vacío, y Thrift Server rechazó con la compuerta una consulta hecha durante la publicación. `scripts/verify-warehouse.ps1` automatiza CA1, CA2 y CA4; su resultado se agrega aquí cuando se ejecute.
+- **Recorrido en Docker verificado a mano el 6 de diciembre de 2026** en la máquina del grupo: el DAG terminó en verde, publicó 113 citas de la semilla y un incremental vacío, y Thrift Server rechazó con la compuerta una consulta hecha durante la publicación. `scripts/verify-warehouse.ps1` automatiza CA1, CA2 y CA4, y pasó completo ese mismo día (sección anterior).
 - **Volumen del metastore creado antes de este cambio:** si `hive_metastore_db` se creó con la creación automática del esquema, el script ya no se ejecuta y el metastore puede quedar a medias. Se borra solo ese volumen (los metadatos se regeneran con `warehouse-init`; los Parquet viven en `olap_data`): `docker compose down`, `docker volume rm medicitas_hive_metastore_db` y `docker compose up -d`.
 - E2-12 (optimización medida) está en [10-optimizacion.md](10-optimizacion.md). CA2 de extremo a extremo queda para la integración.
 - La limpieza conserva la versión vigente y la anterior; no hay una política de retención configurable.
