@@ -1,0 +1,18 @@
+# Pruebas del ETL y la publicación en un contenedor. Desde la raíz del repositorio:
+#
+#   docker compose -f tests/etl/docker-compose.yml run --rm --build pruebas-etl
+#
+# Monta el repositorio en solo lectura. Las pruebas crean su propio volumen
+# /data temporal y un metastore Derby local dentro del contenedor: no tocan
+# el warehouse ni el Hive Metastore de la pila.
+name: medicitas-pruebas-etl
+
+services:
+  pruebas-etl:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: medicitas-pruebas-etl:dev
+    volumes:
+      - ../..:/app:ro
+    command: ["pytest", "tests/etl", "-v", "-p", "no:cacheprovider"]
