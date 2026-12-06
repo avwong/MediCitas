@@ -72,6 +72,7 @@ La tabla de hechos de prueba sale de `datos/control/esperado/hechos.csv`, a la q
 | `test_anticipacion_coincide_y_sin_citas_es_nulo` y `test_la_anticipacion_ignora_las_reprogramadas` | Promedios esperados, sin contar las reprogramadas |
 | `test_desglose_por_profesional_calculado_a_mano` y `test_desglose_por_servicio_calculado_a_mano` | Resultados de un profesional y de un servicio calculados a mano |
 | `test_los_desgloses_suman_el_total_de_la_clinica` | Los desgloses suman el total de cada clínica y mes |
+| `test_cada_nivel_solo_trae_su_propio_nombre` | En `clinica` no hay profesional ni servicio, y cada nivel trae solo su propio nombre |
 | `test_un_profesional_con_dos_versiones_aparece_una_sola_vez` | El cambio de especialidad no parte al profesional en dos filas |
 | `test_un_periodo_vacio_no_devuelve_filas` y `test_filtrar_por_clinica_no_incluye_otras` | Un periodo sin datos no devuelve filas y el filtro por clínica no mezcla otras |
 

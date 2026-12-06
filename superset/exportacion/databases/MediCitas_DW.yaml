@@ -1,0 +1,16 @@
+database_name: MediCitas DW
+sqlalchemy_uri: hive://hive@spark-thrift:10000/medicitas_dw
+cache_timeout: null
+expose_in_sqllab: false
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+allow_file_upload: false
+extra:
+  allows_virtual_table_explore: true
+  engine_params:
+    connect_args:
+      auth: NONE
+uuid: d505b619-e69c-59fe-9a3e-c9bb0ee26d74
+version: 1.0.0

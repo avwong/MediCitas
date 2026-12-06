@@ -10,6 +10,7 @@
 --   servicio     una fila por clinica, mes y servicio
 -- Un mismo profesional con varias versiones del SCD2 cuenta como uno solo:
 -- se agrupa por practitioner_id y se muestra el nombre de su version mas reciente.
+-- `profesional` y `servicio` solo traen valor en su propio nivel; en los demas son NULL.
 -- Los LEFT JOIN evitan perder citas si faltara una dimension; el ETL ya envia
 -- a cuarentena los hechos sin dimension, asi que no deberia ocurrir.
 
@@ -39,9 +40,10 @@ agrupado AS (
         max(clinica)                                       AS clinica,
         mes_atencion,
         practitioner_id,
-        max_by(profesional, profesional_desde)             AS profesional,
+        CASE WHEN grouping(practitioner_id) = 0
+             THEN max_by(profesional, profesional_desde) END AS profesional,
         service_id,
-        max(servicio)                                      AS servicio,
+        CASE WHEN grouping(service_id) = 0 THEN max(servicio) END AS servicio,
         count_if(estado = 'booked')      AS booked,
         count_if(estado = 'attended')    AS attended,
         count_if(estado = 'no_show')     AS no_show,

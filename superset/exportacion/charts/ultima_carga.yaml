@@ -1,0 +1,49 @@
+slice_name: Última carga completada
+description: Estado del warehouse y último lote cargado. Este grafico nunca se guarda en cache.
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  x_axis: mes_atencion
+  xAxisForceCategorical: true
+  x_axis_sort_asc: true
+  row_limit: 1
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  orientation: vertical
+  y_axis_format: .1%
+  tooltipTimeFormat: smart_date
+  rich_tooltip: true
+  show_value: false
+  truncateYAxis: false
+  y_axis_title_margin: 30
+  y_axis_title_position: Left
+  extra_form_data: {}
+  adhoc_filters: []
+  annotation_layers: []
+  forecastEnabled: false
+  time_grain_sqla: null
+  granularity_sqla: null
+  viz_type: table
+  query_mode: raw
+  all_columns:
+  - estado
+  - ultimo_lote_id
+  - ultima_carga_terminada_en
+  metrics: []
+  groupby: []
+  order_desc: true
+  include_search: false
+  page_length: 0
+  show_cell_bars: false
+  table_timestamp_format: '%Y-%m-%d %H:%M:%S UTC'
+  order_by_cols: []
+  column_config:
+    estado:
+      horizontalAlign: left
+query_context: null
+cache_timeout: -1
+uuid: b3d4d7ae-3a49-5dd5-a5d5-63c21a24df6b
+version: 1.0.0
+dataset_uuid: d81cc4b0-5440-529c-9586-6d712347fd01
