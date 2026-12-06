@@ -14,7 +14,7 @@ FileScan parquet [...] PartitionFilters: [], PushedFilters: [..., EqualTo(clinic
 
 ## Mejora
 
-Particionar `fact_cita` por `mes_atencion`, como ya hace el warehouse ([09-etl-warehouse.md](09-etl-warehouse.md)). El filtro del mes pasa a ser un `PartitionFilters` y Spark solo lista y abre el directorio de ese mes:
+Particionar `fact_cita` por `mes_atencion`, como ya hace el warehouse ([07-etl-warehouse.md](07-etl-warehouse.md)). El filtro del mes pasa a ser un `PartitionFilters` y Spark solo lista y abre el directorio de ese mes:
 
 ```
 FileScan parquet [...] PartitionFilters: [isnotnull(mes_atencion), (mes_atencion = 2025-11)], PushedFilters: [..., EqualTo(clinic_id, ...)]
@@ -116,4 +116,4 @@ Resultado de la consulta en ambas variantes: 27 982 citas (11 259 atendidas, 831
 
 - Datos sintéticos con meses uniformes; en el warehouse real los meses tienen tamaños distintos y la ganancia depende del mes consultado.
 - Una sola máquina, Spark en modo local y tiempos absolutos de décimas de segundo, sensibles a otros procesos de la máquina.
-- La poda ayuda a las consultas que filtran por mes. Una consulta sobre toda la historia lee todo en ambas variantes, y una partición muy fina (por día) generaría archivos diminutos, por eso se eligió mes ([09-etl-warehouse.md](09-etl-warehouse.md#decisiones)).
+- La poda ayuda a las consultas que filtran por mes. Una consulta sobre toda la historia lee todo en ambas variantes, y una partición muy fina (por día) generaría archivos diminutos, por eso se eligió mes ([07-etl-warehouse.md](07-etl-warehouse.md#decisiones)).

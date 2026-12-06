@@ -54,6 +54,8 @@ Al limpiar/reintentar tareas de una ejecución, conservar sus parámetros y arch
 
 ## Conexión mínima pendiente de los jobs
 
+> **Ya conectado.** Los tres comandos apuntan a `python -m medicitas_etl transform|validate|load`, que corren en la misma imagen de Airflow ([07-etl-warehouse.md](07-etl-warehouse.md)). El estado durable de aplicación que esta sección dejaba pendiente es `ctl_lote`: en modo automático, `transform` omite los lotes ya `COMPLETADO`, y un reintento de `load` reconoce una publicación ya confirmada. El texto siguiente describe la interfaz, que no cambió.
+
 `MEDICITAS_TRANSFORM_COMMAND`, `MEDICITAS_VALIDATE_COMMAND` y `MEDICITAS_LOAD_COMMAND` están vacíos. Por ello `transform` falla con `PendingIntegration`, `validate` y `load` quedan `upstream_failed` y el DAG queda `failed`, incluso si `extract` produjo un lote válido. Eso es evidencia de propagación del fallo, **no** de una ejecución completa ETL.
 
 Se ofrece un enlace CLI mínimo, pendiente de adaptar a las interfaces reales cuando Andrés entregue sus jobs. Cada variable acepta un arreglo JSON de argumentos fijos; nunca un comando enviado desde los parámetros del DAG. El adaptador añade:

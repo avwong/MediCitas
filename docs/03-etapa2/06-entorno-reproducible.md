@@ -1,5 +1,7 @@
 # Entorno reproducible y cierre de Isaac
 
+> **Estado actual (6 de diciembre de 2026).** Esta guía se escribió antes de integrar el warehouse y Superset, y describe esa etapa. Ya están integrados: `.env.example` activa `COMPOSE_FILE=docker-compose.olap.yml` y los tres comandos del ETL, de modo que `docker compose up --build -d` levanta la pila completa. El DAG corre de punta a punta, y CA1, CA2 y CA4 sobre la pila real pasaron con `scripts/verify-warehouse.ps1` ([07-etl-warehouse.md](07-etl-warehouse.md)). Las versiones, puertos y recursos de la pila completa están en [00-arquitectura-y-entrega.md](00-arquitectura-y-entrega.md). Lo que sigue conserva la evidencia de Isaac de la parte que existía entonces.
+
 ## Alcance real
 
 `docker-compose.yml` integra el origen, extractor y Airflow mediante `include`. El entorno del docente no fue suministrado; en la base integrada de esta rama tampoco existen `docker-compose.warehouse.yml`, `docker-compose.superset.yml` ni ejecutables completos para transformar, validar y publicar. Se conservan el SCD2 y las consultas de indicadores de Alina sin convertirlos en un ETL ficticio.

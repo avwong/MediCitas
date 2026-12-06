@@ -4,7 +4,7 @@
 #   ./scripts/verify-warehouse.ps1
 #
 # Cubre, con la API, Keycloak, Airflow, el ETL, Hive Metastore y Spark Thrift
-# Server reales (docs/03-etapa2/09-etl-warehouse.md):
+# Server reales (docs/03-etapa2/07-etl-warehouse.md):
 #   CA2  crear y cancelar una cita desde la API llega al warehouse al correr el DAG;
 #        una reprogramación concilia las dos identidades.
 #   CA1  tras reiniciar Hive Metastore y Spark Thrift Server, una sesión nueva

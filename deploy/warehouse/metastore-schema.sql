@@ -10,7 +10,7 @@
 -- Lo ejecuta hive-metastore-db la primera vez que crea su volumen. Crear el
 -- esquema así, y no con datanucleus.schema.autoCreateAll, evita que el
 -- metastore se bloquee a sí mismo al crear la primera tabla (ver
--- docs/03-etapa2/09-etl-warehouse.md).
+-- docs/03-etapa2/07-etl-warehouse.md).
 
 --
 -- PostgreSQL database dump
