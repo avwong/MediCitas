@@ -100,8 +100,30 @@ Estas comprobaciones cubren los aportes de Isaac a E2-1/2/3/4/6/10/11 y los dato
 
 ## Integración que debe completar el grupo
 
+### Conexión preparada
+
+`docker-compose.olap.yml` es la entrada opcional que reúne por `include` la composición actual y los dos archivos de componentes previstos en el contrato. No se carga con el arranque habitual. Cuando ambos estén entregados, agregar `COMPOSE_FILE=docker-compose.olap.yml` a la configuración local y mantener `COMPOSE_PROFILES=airflow`; se conserva el mismo nombre de proyecto y sus volúmenes. Si algún componente añade perfiles, incorporarlos según su configuración. Después de preparar el entorno, el comando sigue siendo `docker compose up --build -d`.
+
+Antes de activarla, ejecutar en PowerShell 7:
+
+```powershell
+./scripts/check-olap-integration.ps1
+# Para comprobar la configuración local preparada por el usuario:
+./scripts/check-olap-integration.ps1 -EnvFile .env
+```
+
+Este chequeo solo resuelve Compose: no inicia, recrea ni borra servicios o volúmenes. Primero valida la composición actual; devuelve código **2** si faltan componentes o comandos, **1** si hay configuración inválida y **0** si los archivos y comandos están configurados. Un código 0 no acredita ejecución de Spark ni publicación. Con la entrega actual, el resultado esperado es composición base válida y código 2 por los dos archivos aún ausentes.
+
+La interfaz de Airflow ya recibe los tres comandos por entorno y añade `--selection` y `--result`, según [el enlace CLI documentado](05-airflow.md#conexión-mínima-pendiente-de-los-jobs). No necesita otra tarea ni cambiar el DAG al configurar los ejecutables. El ejecutor real debe poder leer la selección y escribir el reporte: si corre en otro contenedor, compartir también `airflow_runs:/opt/airflow/pipeline_runs`, además de `olap_data:/data`, o implementar la transferencia en su cliente. No basta con indicar una ruta a un script que solo existe en otro contenedor. Queda pendiente acordar ese cliente con los jobs entregados; no se asume un protocolo remoto ni se instala una versión inventada de Spark.
+
+Los componentes deben referirse a los mismos recursos Compose; una segunda definición incompatible de `olap_data`, servicios o redes se rechaza al resolver, no se corrige sobreescribiendo silenciosamente al otro componente. Para volver a la entrada actual, retirar `COMPOSE_FILE` del entorno local; no borrar volúmenes.
+
+Verificación de esta preparación: una comprobación de configuración confirmó que la entrada conserva los servicios, variables, rutas, redes, volúmenes y nombre de proyecto existentes. Se usaron archivos temporales vacíos para revisar `include` y la detección de comandos ausentes/inválidos, sin ejecutar jobs ni contenedores. Los componentes reales siguen pendientes; esta comprobación no sustituye la prueba conjunta.
+
+### Entregas y validación conjunta
+
 - **Andrés:** entregar su Compose de Spark/Hive/Thrift, persistencia de metastore, jobs reales y mecanismo de publicación; compartir `olap_data:/data` y catálogo entre jobs/Thrift. Acordar el cliente ejecutor y permisos de archivos con el UID 10001 de extracción/Airflow.
 - **Alina:** entregar su Compose de Superset, conexión a Thrift, inicialización/importación, volúmenes de metadatos, roles y RLS. Las consultas y el SCD2 existentes permanecen intactos.
-- **Integración conjunta:** incorporar esos archivos por `include`, respetar sus versiones verificadas, enlazar los tres comandos reales descritos en [Airflow](05-airflow.md), probar el recorrido exitoso y consultar tablas tras reiniciar Spark/Hive. Si aparece el entorno docente, contrastar sus versiones antes de adaptar.
+- **Integración conjunta:** activar la entrada preparada, respetar las versiones verificadas, configurar el cliente y los tres comandos reales descritos en [Airflow](05-airflow.md), probar el recorrido exitoso y consultar tablas tras reiniciar Spark/Hive. Si aparece el entorno docente, contrastar sus versiones antes de adaptar.
 
 Las variables de comandos vacías son la base mínima para conectar los jobs; no se crean servicios vacíos, reportes de publicación inventados ni implementaciones paralelas del trabajo ajeno.
