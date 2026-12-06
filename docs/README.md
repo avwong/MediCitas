@@ -35,6 +35,7 @@
 | [06-entorno-reproducible.md](03-etapa2/06-entorno-reproducible.md) | Arranque, persistencia, verificación aislada, evidencia de Isaac e integración pendiente del grupo. |
 | [07-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) | Dashboard de Superset: gráficos, filtros, última carga, caché, importación automática y ejecución. |
 | [Generador de rendimiento](../datos/rendimiento/README.md) | Volumen, semilla, periodos, carga sintética aislada y reproducción de mediciones. |
+| [09-etl-warehouse.md](03-etapa2/09-etl-warehouse.md) | ETL con PySpark, warehouse en Hive, publicación recuperable por particiones, Thrift Server, comandos y pruebas. |
 | [08-seguridad-superset.md](03-etapa2/08-seguridad-superset.md) | Seguridad de Superset: roles por clínica, RLS, sin SQL Lab, sin tablas base y pruebas CA7. |
 | [09-trazabilidad-etapa2.md](03-etapa2/09-trazabilidad-etapa2.md) | Matriz requisito–prueba–evidencia de la Etapa 2: E2, CA y SCD tipo 2 con su preparación y resultado.
 
@@ -61,5 +62,6 @@
 | Fórmulas y consultas de los indicadores | [03-etapa2/03-indicadores.md](03-etapa2/03-indicadores.md) |
 | Dashboard, filtros, caché y cómo levantar Superset | [03-etapa2/04-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) |
 | Roles, RLS y aislamiento entre clínicas en Superset | [03-etapa2/08-seguridad-superset.md](03-etapa2/08-seguridad-superset.md) |
+| Cómo se transforma, valida y publica el warehouse; recuperación | [03-etapa2/09-etl-warehouse.md](03-etapa2/09-etl-warehouse.md) |
 | Qué prueba cubre cada requisito E2 y criterio CA | [03-etapa2/09-trazabilidad-etapa2.md](03-etapa2/09-trazabilidad-etapa2.md) |
 | Datos de control y resultados esperados | [../datos/control/README.md](../datos/control/README.md) |
