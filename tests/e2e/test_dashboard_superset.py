@@ -14,65 +14,20 @@ usan los gráficos del dashboard, y comparan con datos/control/esperado/.
 """
 
 import csv
-import http.cookiejar
 import json
 import os
 import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 import pytest
 
+from cliente_superset import URL, Cliente
+
 RAIZ = Path(__file__).resolve().parents[2]
-URL = os.environ.get("SUPERSET_URL", "http://localhost:8088").rstrip("/")
 USUARIO = os.environ.get("SUPERSET_ADMIN_USER", "")
 CLAVE = os.environ.get("SUPERSET_ADMIN_PASSWORD", "")
 
 pytestmark = pytest.mark.skipif(not (USUARIO and CLAVE), reason="faltan SUPERSET_ADMIN_USER y SUPERSET_ADMIN_PASSWORD")
-
-
-class Cliente:
-    """Cliente mínimo de la API de Superset (JWT + CSRF + cookie de sesión)."""
-
-    def __init__(self, usuario, clave):
-        self.cookies = http.cookiejar.CookieJar()
-        self.abridor = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
-        resp = self._pedir("POST", "/api/v1/security/login", {"username": usuario, "password": clave, "provider": "db", "refresh": True}, auth=False)
-        self.token = resp["access_token"]
-        self.csrf = self._pedir("GET", "/api/v1/security/csrf_token/")["result"]
-
-    def _pedir(self, metodo, ruta, cuerpo=None, auth=True):
-        cabeceras = {"Content-Type": "application/json", "Referer": URL}
-        if auth:
-            cabeceras["Authorization"] = f"Bearer {self.token}"
-            if getattr(self, "csrf", None):
-                cabeceras["X-CSRFToken"] = self.csrf
-        datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
-        peticion = urllib.request.Request(URL + ruta, data=datos, headers=cabeceras, method=metodo)
-        with self.abridor.open(peticion, timeout=180) as r:
-            return json.loads(r.read().decode())
-
-    def get(self, ruta):
-        return self._pedir("GET", ruta)
-
-    def post(self, ruta, cuerpo):
-        return self._pedir("POST", ruta, cuerpo)
-
-    def dataset_id(self, nombre):
-        q = urllib.parse.quote(f"(filters:!((col:table_name,opr:eq,value:{nombre})))")
-        res = self.get(f"/api/v1/dataset/?q={q}")["result"]
-        assert len(res) == 1, f"debe haber exactamente un dataset {nombre}, hay {len(res)}"
-        return res[0]["id"]
-
-    def consultar(self, dataset, columnas, metricas, filtros=None):
-        contexto = {
-            "datasource": {"id": self.dataset_id(dataset), "type": "table"},
-            "force": True,
-            "queries": [{"columns": columnas, "metrics": metricas, "filters": filtros or [], "row_limit": 1000, "orderby": []}],
-            "result_format": "json", "result_type": "full",
-        }
-        return self.post("/api/v1/chart/data", contexto)["result"][0]["data"]
 
 
 @pytest.fixture(scope="module")

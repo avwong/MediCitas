@@ -23,4 +23,7 @@ echo "[superset-init] importando dashboard"
 python /app/medicitas/empaquetar.py /app/medicitas/exportacion /tmp/medicitas_dashboard.zip
 superset import-dashboards -p /tmp/medicitas_dashboard.zip -u "${SUPERSET_ADMIN_USER}"
 
+echo "[superset-init] roles por clinica, cuentas de prueba y RLS"
+python /app/medicitas/seguridad.py
+
 echo "[superset-init] listo"
