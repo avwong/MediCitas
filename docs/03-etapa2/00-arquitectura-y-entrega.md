@@ -71,9 +71,17 @@ Máquina del grupo: Intel Core i3-9100F a 3,60 GHz (4 núcleos), 15,9 GB de RAM,
 docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 ```
 
-| Medición | Resultado |
-| --- | --- |
-| Memoria total de los contenedores en reposo | *pendiente: completar con la salida del comando* |
+Medición del 6 de diciembre de 2026, con la pila levantada, el warehouse cargado y el DAG sin ejecutar (18 contenedores de larga duración; las inicializaciones ya habían terminado):
+
+| Grupo | Contenedores | Memoria |
+| --- | --- | --- |
+| OLTP | proxy, tenancy, agenda, expediente, audit, PostgreSQL, Redis, Keycloak (600 MiB) | 742 MiB |
+| Airflow | API, scheduler (487 MiB), procesador de DAG, PostgreSQL de metadatos | 1050 MiB |
+| Warehouse | Hive Metastore (323 MiB) y su PostgreSQL, Spark Thrift Server (726 MiB) | 1118 MiB |
+| Superset | aplicación (349 MiB), PostgreSQL, Redis | 384 MiB |
+| **Total en reposo** | 18 contenedores | **3294 MiB (3,2 GiB) de 7,7 GiB** |
+
+En reposo la CPU estuvo por debajo del 11 % por contenedor; los picos eran del scheduler de Airflow y su base, que revisan el DAG periódicamente. Durante una corrida del DAG cada etapa arranca además un Spark local en el contenedor del scheduler, con `spark.driver.memory` de 1 GiB (`MEDICITAS_SPARK_DRIVER_MEMORY`); el experimento de optimización usa 2 GiB. Con 7,7 GiB para Docker la pila completa, el DAG, `scripts/verify-warehouse.ps1` y el experimento corrieron sin problemas de memoria. Se recomienda asignar a Docker al menos 6 GiB.
 
 ## Versiones entregadas
 
