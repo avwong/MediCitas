@@ -146,7 +146,7 @@ El lector de la última fila reprodujo el problema que motivó la espera; no es 
 
 - **Falta el recorrido completo en Docker:** DAG → warehouse → Thrift → Superset, y que las tablas sigan consultables tras reiniciar Spark y el metastore (CA1). El metastore con PostgreSQL, la publicación contra él y la compuerta vista desde otro proceso ya se verificaron fuera de Docker (tabla anterior).
 - **Volumen del metastore creado antes de este cambio:** si `hive_metastore_db` se creó con la creación automática del esquema, el script ya no se ejecuta y el metastore puede quedar a medias. Se borra solo ese volumen (los metadatos se regeneran con `warehouse-init`; los Parquet viven en `olap_data`): `docker compose down`, `docker volume rm medicitas_hive_metastore_db` y `docker compose up -d`.
-- E2-12 (optimización medida) y CA2 de extremo a extremo quedan para la integración.
+- E2-12 (optimización medida) está en [10-optimizacion.md](10-optimizacion.md). CA2 de extremo a extremo queda para la integración.
 - La limpieza conserva la versión vigente y la anterior; no hay una política de retención configurable.
 - `ctl_lote` guarda la ejecución que aplicó cada lote, no cada reproceso.
 - El candado de publicación es un archivo del volumen compartido: sirve porque todo corre en una máquina.
