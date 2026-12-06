@@ -78,6 +78,12 @@ function Token-Keycloak([string]$usuario, [string]$clave) {
 }
 
 function Api([string]$metodo, [string]$ruta, $cuerpo = $null) {
+    # Los tokens de Keycloak duran 5 minutos y cada corrida del DAG tarda
+    # varios: se pide uno nuevo si el anterior tiene más de 3 minutos.
+    if (-not $script:tokenApi -or ((Get-Date) - $script:tokenApiEmitido).TotalMinutes -gt 3) {
+        $script:tokenApi = Token-Keycloak 'reception' 'Reception123!'
+        $script:tokenApiEmitido = Get-Date
+    }
     $param = @{ Method = $metodo; Uri = "$api$ruta"; Headers = @{ Authorization = "Bearer $script:tokenApi" } }
     if ($null -ne $cuerpo) { $param.Body = ($cuerpo | ConvertTo-Json -Compress); $param.ContentType = 'application/json' }
     return Invoke-RestMethod @param
@@ -151,7 +157,6 @@ try {
     $estadoThrift = docker inspect --format '{{.State.Health.Status}}' (docker compose ps -q spark-thrift) 2>$null
     if ($estadoThrift -ne 'healthy') { throw 'spark-thrift no está healthy: levantar la pila con docker compose up --build -d' }
 
-    $script:tokenApi = Token-Keycloak 'reception' 'Reception123!'
     $tokenAirflow = Invoke-RestMethod -Method Post -Uri "$airflow/auth/token" -ContentType 'application/json' `
         -Body (@{ username = 'airflow'; password = (Valor-Env 'MEDICITAS_AIRFLOW_ADMIN_PASSWORD' 'airflow_admin_dev') } | ConvertTo-Json)
     $script:tokenAirflow = $tokenAirflow.access_token
