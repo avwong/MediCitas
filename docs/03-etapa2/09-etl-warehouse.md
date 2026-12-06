@@ -142,9 +142,28 @@ Resultados del 6 de diciembre de 2026, con PySpark 3.5.3:
 
 El lector de la última fila reprodujo el problema que motivó la espera; no es una prueba automatizada del repositorio porque necesita un metastore compartido entre procesos.
 
+### Sobre la pila real (CA1, CA2 y CA4)
+
+Con la pila levantada (`COMPOSE_FILE=docker-compose.olap.yml`), en PowerShell 7:
+
+```powershell
+./scripts/verify-warehouse.ps1
+```
+
+Usa la API, Keycloak, Airflow, el ETL, Hive Metastore y Spark Thrift Server reales, con la Clínica Demo de la semilla. Crea citas nuevas en fechas futuras al azar, así que se puede repetir; no borra volúmenes ni datos y deja el DAG pausado o activo como estaba. Cada consulta al warehouse abre una sesión JDBC nueva contra Thrift Server, como Superset.
+
+| Comprobación | Cubre | Qué hace |
+| --- | --- | --- |
+| `CA2 crear`, `CA2 cancelar`, `CA2 sin duplicados` | CA2, E2-1, E2-8 | Reserva una cita por la API como `reception`, corre el DAG y la busca en `fact_cita` como `booked`; la cancela, corre el DAG otra vez y comprueba que la **misma fila** pasa a `cancelled` con una versión mayor. El warehouse crece en una sola cita |
+| `CA2 reprogramación`, `CA2 reprogramación sin fusionar` | CA2, E2-8 | Reprograma una cita ya cargada: la original queda `rescheduled` y la nueva es otra fila `booked` con `cita_original_id` apuntando a la original. El warehouse crece en dos citas |
+| `CA1 reinicio` | CA1 | Reinicia `hive-metastore` y `spark-thrift` y, con una sesión nueva, consulta las mismas tablas: igual cantidad de citas, suma de versiones y último lote |
+| `CA4 bloqueo tras matar load`, `CA4 recuperación` | CA4, E2-8 | Reserva una cita, corre el DAG y, cuando ve un plan de publicación `BLOQUEADA`, mata con `kill -9` el proceso de `load` dentro del scheduler. Mientras tanto consulta cada medio segundo: solo admite los datos anteriores completos o el rechazo de la compuerta, nunca un conteo intermedio. El reintento automático de Airflow completa la publicación y la cita nueva aparece sin perder ninguna |
+
+`-SkipCA4` omite la última parte. Sale con código distinto de cero si alguna comprobación falla.
+
 ## Pendiente y límites
 
-- **Falta el recorrido completo en Docker:** DAG → warehouse → Thrift → Superset, y que las tablas sigan consultables tras reiniciar Spark y el metastore (CA1). El metastore con PostgreSQL, la publicación contra él y la compuerta vista desde otro proceso ya se verificaron fuera de Docker (tabla anterior).
+- **Recorrido en Docker verificado a mano el 6 de diciembre de 2026** en la máquina del grupo: el DAG terminó en verde, publicó 113 citas de la semilla y un incremental vacío, y Thrift Server rechazó con la compuerta una consulta hecha durante la publicación. `scripts/verify-warehouse.ps1` automatiza CA1, CA2 y CA4; su resultado se agrega aquí cuando se ejecute.
 - **Volumen del metastore creado antes de este cambio:** si `hive_metastore_db` se creó con la creación automática del esquema, el script ya no se ejecuta y el metastore puede quedar a medias. Se borra solo ese volumen (los metadatos se regeneran con `warehouse-init`; los Parquet viven en `olap_data`): `docker compose down`, `docker volume rm medicitas_hive_metastore_db` y `docker compose up -d`.
 - E2-12 (optimización medida) está en [10-optimizacion.md](10-optimizacion.md). CA2 de extremo a extremo queda para la integración.
 - La limpieza conserva la versión vigente y la anterior; no hay una política de retención configurable.
