@@ -18,7 +18,7 @@ medicitas_dw (Hive Metastore)  ◄── Spark Thrift Server ◄── Superset
 | Jobs PySpark | `spark/jobs/medicitas_etl/` (usa `spark/jobs/scd2_profesional.py` sin modificarlo) |
 | DDL del catálogo | `warehouse/ddl/01_tablas.sql`, `warehouse/ddl/02_vistas.sql` |
 | Servicios | `docker-compose.warehouse.yml`, `deploy/warehouse/` |
-| Ejecutor de los jobs | Imagen de Airflow (`airflow/Dockerfile`): Java 17 y PySpark 3.5.3 en `/opt/spark-jobs` |
+| Ejecutor de los jobs | Imagen de Airflow (`airflow/Dockerfile`): Java 21 y PySpark 3.5.3 en `/opt/spark-jobs` |
 | Pruebas | `tests/etl/` |
 
 ## Decisiones

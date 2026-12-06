@@ -6,11 +6,11 @@ RUN python -m venv /opt/extractor \
     && chown -R 10001:0 /data /opt/airflow/pipeline_runs /opt/airflow/auth
 # Jobs de Spark del ETL (transform, validate y load) en modo local, en el mismo
 # contenedor que los lanza: Airflow los ejecuta como comandos y puede
-# detenerlos al vencer el tiempo. Java 17 y PySpark 3.5.3 viven en su propio
+# detenerlos al vencer el tiempo. Java 21 y PySpark 3.5.3 viven en su propio
 # entorno virtual; no cambian las dependencias de Airflow ni del extractor.
 # Hadoop necesita una entrada en /etc/passwd para el UID 10001.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openjdk-17-jre-headless procps \
+    && apt-get install -y --no-install-recommends openjdk-21-jre-headless procps \
     && rm -rf /var/lib/apt/lists/* \
     && ln -s "$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")" /opt/java \
     && (id -u 10001 >/dev/null 2>&1 || useradd --uid 10001 --gid 0 --no-create-home --home-dir /tmp medicitas) \
