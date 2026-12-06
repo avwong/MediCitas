@@ -30,7 +30,11 @@
 | [01-contratos.md](03-etapa2/01-contratos.md) | Contratos de datos de la Etapa 2 (OLAP): lote crudo, warehouse, conjunto de control, cambios en el OLTP e indicadores. |
 | [02-scd2-profesional.md](03-etapa2/02-scd2-profesional.md) | Dimensión de profesional con SCD tipo 2: reglas aplicadas, límites y pruebas. |
 | [03-indicadores.md](03-etapa2/03-indicadores.md) | Los cuatro indicadores en Spark SQL: fórmulas, denominador nulo, desgloses, límites y pruebas. |
-| [04-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) | Dashboard de Superset: gráficos, filtros, última carga, caché, importación automática y ejecución. |
+| [04-origen-extraccion.md](03-etapa2/04-origen-extraccion.md) | Versionado y roles ETL, extracción histórica/incremental, corte consistente, Parquet, recuperación, comandos y pruebas aisladas con PySpark. |
+| [05-airflow.md](03-etapa2/05-airflow.md) | DAG, selección y reproceso, reintentos, métricas, ejecución real y conexión pendiente de los jobs de Spark/warehouse. |
+| [06-entorno-reproducible.md](03-etapa2/06-entorno-reproducible.md) | Arranque, persistencia, verificación aislada, evidencia de Isaac e integración pendiente del grupo. |
+| [07-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) | Dashboard de Superset: gráficos, filtros, última carga, caché, importación automática y ejecución. |
+| [Generador de rendimiento](../datos/rendimiento/README.md) | Volumen, semilla, periodos, carga sintética aislada y reproducción de mediciones. |
 
 `01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP) y crecerá con sus propios documentos (ETL, warehouse); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
 

@@ -1,0 +1,24 @@
+# Incluido por el Compose principal. El perfil evita extraer al iniciar el OLTP.
+services:
+  extractor:
+    profiles: ["etl"]
+    build:
+      context: .
+      dockerfile: extract/Dockerfile
+    environment:
+      AGENDA_ETL_DB_PASSWORD: ${AGENDA_ETL_DB_PASSWORD}
+      TENANCY_ETL_DB_PASSWORD: ${TENANCY_ETL_DB_PASSWORD}
+      EXTRACT_DB_HOST: postgres
+      EXTRACT_CHUNK_ROWS: ${EXTRACT_CHUNK_ROWS:-8192}
+      EXTRACT_LOCK_TIMEOUT_MS: ${EXTRACT_LOCK_TIMEOUT_MS:-10000}
+      EXTRACT_TRANSACTION_TIMEOUT_MS: ${EXTRACT_TRANSACTION_TIMEOUT_MS:-120000}
+    volumes:
+      - olap_data:/data
+    depends_on:
+      db-etl-grants:
+        condition: service_completed_successfully
+      db-seed:
+        condition: service_completed_successfully
+
+volumes:
+  olap_data:

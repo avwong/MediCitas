@@ -19,10 +19,10 @@ Requisitos: Docker con Compose v2.
 
 ~~~bash
 cp .env.example .env
-docker compose up --build
+docker compose up --build -d
 ~~~
 
-Un solo comando levanta la pila: crea una base de datos y tres perfiles PostgreSQL de menor privilegio por servicio (`owner`, `app` y `readonly`), aplica las migraciones, carga los datos semilla e importa el realm de Keycloak con sus roles, clients y usuarios de prueba. Los servicios esperan a que la base y Keycloak estén listos antes de arrancar.
+Un solo comando levanta la pila: crea una base de datos y tres perfiles PostgreSQL de menor privilegio por servicio (`owner`, `app` y `readonly`), aplica las migraciones, carga los datos semilla e importa el realm de Keycloak con sus roles, clients y usuarios de prueba. Los servicios esperan a que la base y Keycloak estén listos antes de arrancar. `.env.example` activa también Airflow; el DAG nace pausado y sus jobs de ETL/warehouse aún requieren la integración del equipo. La preparación, persistencia y límites están en [la guía del entorno](docs/03-etapa2/06-entorno-reproducible.md).
 
 `audit_app` es todavía más restrictivo: la bitácora central solo necesita `SELECT` e `INSERT`.
 
@@ -31,14 +31,15 @@ Un solo comando levanta la pila: crea una base de datos y tres perfiles PostgreS
 | API (proxy) | http://localhost:8080 |
 | Keycloak | http://localhost:8081 (consola: `admin` / `admin_dev`) |
 
-Para empezar desde cero deliberadamente, eliminando también el volumen de desarrollo:
+Para detener sin perder datos, usar `docker compose down` sin `-v`. No borrar volúmenes para resolver una migración: seguir la actualización indicada en la guía del entorno.
 
-~~~bash
-docker compose down -v
-docker compose up --build
-~~~
+## Origen para la Etapa 2
 
-Esto también es lo más simple si, después de actualizar el repositorio, una migración o la semilla fallan sobre un volumen creado con una versión anterior del esquema.
+La migración `0010` agrega versión y fecha de modificación a las citas y fecha de modificación a los profesionales. Las cuentas `agenda_etl` y `tenancy_etl` leen únicamente las columnas autorizadas; `db-etl-grants` aplica sus permisos después de migrar. Preparar también `AGENDA_ETL_DB_PASSWORD` y `TENANCY_ETL_DB_PASSWORD` en el entorno.
+
+Para actualizar un volumen existente **sin borrarlo**, ejecutar `db-init`, las migraciones y `db-etl-grants` según [la guía de origen y extracción](docs/03-etapa2/04-origen-extraccion.md). Esa guía incluye las pruebas de backfill, versionado, privacidad y RLS. En PowerShell 7, `scripts/verify-p1-isolated.ps1` corre la regresión de la Etapa 1 en un proyecto de prueba separado.
+
+El extractor ya produce lotes históricos e incrementales Parquet con corte consistente y recuperación. Ejecutar `docker compose --profile etl run --build --rm extractor run`; los modos, la relectura y las pruebas con PySpark están en la misma guía. Airflow ya coordina extracción, transformación, validación y carga mediante el perfil `airflow`; los jobs de Spark/warehouse siguen pendientes y el DAG falla explícitamente en ese punto. Ver [operación y pruebas de Airflow](docs/03-etapa2/05-airflow.md). El [generador reproducible de rendimiento](datos/rendimiento/README.md) trabaja en un Compose aislado, con volumen, semilla y periodo configurables. `scripts/verify-olap-isolated.ps1` comprueba instalación limpia y persistencia de la parte disponible sin tocar el entorno de trabajo.
 
 ## Autenticación
 

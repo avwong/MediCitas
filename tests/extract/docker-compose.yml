@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  origin:
+    image: postgres:17-alpine
+    env_file: ../../.env.example
+    environment:
+      PGHOST: postgres
+      PGDATABASE: postgres
+    volumes:
+      - ../..:/repo:ro
+    entrypoint: ["sh", "/repo/tests/origen/run.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  test:
+    build:
+      context: ../..
+      dockerfile: tests/extract/Dockerfile
+    env_file: ../../.env.example
+    volumes:
+      - ../..:/repo:ro
+    depends_on:
+      origin:
+        condition: service_completed_successfully
+  runtime:
+    profiles: ["smoke"]
+    build:
+      context: ../..
+      dockerfile: extract/Dockerfile
+    environment:
+      AGENDA_ETL_DB_PASSWORD: ${AGENDA_ETL_DB_PASSWORD:-agenda_etl_dev}
+      TENANCY_ETL_DB_PASSWORD: ${TENANCY_ETL_DB_PASSWORD:-tenancy_etl_dev}
+    volumes:
+      - runtime_data:/data
+    depends_on:
+      origin:
+        condition: service_completed_successfully
+
+volumes:
+  runtime_data:

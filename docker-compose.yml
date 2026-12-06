@@ -1,5 +1,9 @@
 name: medicitas
 
+include:
+  - docker-compose.extract.yml
+  - docker-compose.airflow.yml
+
 # Configuración que comparten los cuatro servicios de MediCitas.
 x-service-environment: &service-environment
   HTTP_ADDR: ":8080"
@@ -183,6 +187,7 @@ services:
       - "127.0.0.1:${KEYCLOAK_PORT}:8080"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
+      - keycloak_data:/opt/keycloak/data
     healthcheck:
       # La imagen no trae curl ni wget; con /dev/tcp de bash se llega al puerto
       # de administración, donde Keycloak informa si está listo.
@@ -222,6 +227,8 @@ services:
       AGENDA_DB_OWNER_PASSWORD: ${AGENDA_DB_OWNER_PASSWORD}
       AGENDA_DB_APP_PASSWORD: ${AGENDA_DB_APP_PASSWORD}
       AGENDA_DB_READONLY_PASSWORD: ${AGENDA_DB_READONLY_PASSWORD}
+      AGENDA_ETL_DB_PASSWORD: ${AGENDA_ETL_DB_PASSWORD}
+      TENANCY_ETL_DB_PASSWORD: ${TENANCY_ETL_DB_PASSWORD}
       EXPEDIENTE_DB_OWNER_PASSWORD: ${EXPEDIENTE_DB_OWNER_PASSWORD}
       EXPEDIENTE_DB_APP_PASSWORD: ${EXPEDIENTE_DB_APP_PASSWORD}
       EXPEDIENTE_DB_READONLY_PASSWORD: ${EXPEDIENTE_DB_READONLY_PASSWORD}
@@ -288,6 +295,23 @@ services:
       db-init:
         condition: service_completed_successfully
 
+  # Permisos ETL después de migrar: se reejecuta sobre volúmenes existentes.
+  db-etl-grants:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+    volumes:
+      - ./deploy/postgres:/sql:ro
+    entrypoint: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/sql/configure-etl.sql"]
+    depends_on:
+      migrate-agenda:
+        condition: service_completed_successfully
+      migrate-tenancy:
+        condition: service_completed_successfully
+
   # Carga los datos de ejemplo. Usa el superusuario porque es un trabajo de
   # desarrollo; la semilla se puede ejecutar varias veces.
   db-seed:
@@ -314,6 +338,9 @@ services:
       migrate-expediente:
         condition: service_completed_successfully
       migrate-audit:
+        condition: service_completed_successfully
+
+      db-etl-grants:
         condition: service_completed_successfully
 
   # --------------------------------------------------------------------------
@@ -518,3 +545,4 @@ services:
 
 volumes:
   postgres_data:
+  keycloak_data:

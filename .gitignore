@@ -25,3 +25,8 @@ go.work.sum
 # Claude Code: configuracion personal (no se versiona)
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Python: artefactos locales de extracción y pruebas
+__pycache__/
+.pytest_cache/
+*.pyc
