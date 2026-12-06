@@ -27,7 +27,9 @@ queda en PREPARANDO/LISTA y un reintento rehace sus carpetas.
 """
 
 import fcntl
+import os
 import shutil
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -269,10 +271,27 @@ def _preparar(spark, preparado, publicacion_id, base):
     return plan
 
 
+def _esperar_caches():
+    """Espera a que expire la caché de catálogo de los lectores (Spark Thrift Server).
+
+    Thrift Server guarda la ubicación de cada tabla y su lista de archivos hasta
+    `spark.sql.metadataCacheTTLSeconds` (2 s, deploy/warehouse/spark-defaults.conf),
+    y cada tabla expira por separado. Sin esta espera, un lector podía ver
+    particiones nuevas con la compuerta todavía en DISPONIBLE (resultado
+    parcial). Se espera más que ese TTL dos veces: después de bloquear, para que
+    todos vean el bloqueo antes de tocar datos, y antes de liberar, para que
+    nadie combine la compuerta abierta con una ubicación vieja.
+    """
+    segundos = float(os.environ.get("MEDICITAS_ESPERA_CACHE_SEGUNDOS", "3"))
+    if segundos > 0:
+        time.sleep(segundos)
+
+
 def _aplicar(spark, plan, interrumpir=None):
     """Pasos 2-4 del protocolo. Idempotente: repetirlo deja el mismo resultado."""
     for nombre in ("ctl_publicacion", "ctl_estado_dw"):
         catalogo.cambiar_tabla(spark, nombre, plan["bloqueo"][nombre])
+    _esperar_caches()
     if interrumpir:
         interrumpir("bloqueada")
     for indice, (mes, carpeta) in enumerate(sorted(plan["particiones"].items()), start=1):
@@ -283,6 +302,7 @@ def _aplicar(spark, plan, interrumpir=None):
         catalogo.cambiar_tabla(spark, nombre, carpeta)
     catalogo.cambiar_tabla(spark, "ctl_publicacion", plan["cierre"]["ctl_publicacion"])
     catalogo.refrescar(spark)
+    _esperar_caches()
     if interrumpir:
         interrumpir("antes-de-liberar")
     # Lo último que se cambia es la compuerta: recién aquí vuelven las consultas.

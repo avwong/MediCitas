@@ -26,6 +26,8 @@ DATOS = Path(tempfile.mkdtemp(prefix="medicitas-etl-"))
 os.environ["MEDICITAS_DATA_DIR"] = str(DATOS)
 os.environ["MEDICITAS_DERBY_DIR"] = str(DATOS / "_metastore")
 os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+# Un solo proceso que refresca su propio catálogo: no hay lectores con caché que esperar.
+os.environ["MEDICITAS_ESPERA_CACHE_SEGUNDOS"] = "0"
 
 LOTE_1 = "lote_20261120T000000Z"
 LOTE_2 = "lote_20261202T000000Z"
