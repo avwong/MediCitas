@@ -1,0 +1,170 @@
+{
+  "aceleracion_mediana": 2.46,
+  "clinica": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "condiciones": {
+    "aqe": false,
+    "master": "local[2]",
+    "shuffle_partitions": "4",
+    "spark": "3.5.3"
+  },
+  "consulta": "\nSELECT\n    count(*)                                                                  AS citas,\n    sum(CASE WHEN estado = 'booked'      THEN 1 ELSE 0 END)                   AS booked,\n    sum(CASE WHEN estado = 'attended'    THEN 1 ELSE 0 END)                   AS attended,\n    sum(CASE WHEN estado = 'no_show'     THEN 1 ELSE 0 END)                   AS no_show,\n    sum(CASE WHEN estado = 'cancelled'   THEN 1 ELSE 0 END)                   AS cancelled,\n    sum(CASE WHEN estado = 'rescheduled' THEN 1 ELSE 0 END)                   AS rescheduled,\n    sum(CASE WHEN estado = 'no_show' THEN 1 ELSE 0 END)\n      / nullif(sum(CASE WHEN estado IN ('attended', 'no_show') THEN 1 ELSE 0 END), 0) AS ausentismo,\n    sum(CASE WHEN estado = 'cancelled' THEN 1 ELSE 0 END)\n      / nullif(sum(CASE WHEN estado <> 'rescheduled' THEN 1 ELSE 0 END), 0)  AS cancelacion,\n    avg(CASE WHEN estado <> 'rescheduled' THEN anticipacion_horas END)        AS anticipacion_promedio_horas\nFROM hechos_particionada\nWHERE clinic_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' AND mes_atencion = '2025-11'\n",
+  "corridas": {
+    "A_sin_particion": [
+      {
+        "archivos_leidos": 36,
+        "bytes_leidos": 92603786,
+        "filas_leidas": 2000000,
+        "ronda": 0,
+        "segundos": 0.6016
+      },
+      {
+        "archivos_leidos": 36,
+        "bytes_leidos": 92603786,
+        "filas_leidas": 2000000,
+        "ronda": 1,
+        "segundos": 0.4001
+      },
+      {
+        "archivos_leidos": 36,
+        "bytes_leidos": 92603786,
+        "filas_leidas": 2000000,
+        "ronda": 2,
+        "segundos": 0.3884
+      },
+      {
+        "archivos_leidos": 36,
+        "bytes_leidos": 92603786,
+        "filas_leidas": 2000000,
+        "ronda": 3,
+        "segundos": 0.7737
+      },
+      {
+        "archivos_leidos": 36,
+        "bytes_leidos": 92603786,
+        "filas_leidas": 2000000,
+        "ronda": 4,
+        "segundos": 0.909
+      },
+      {
+        "archivos_leidos": 36,
+        "bytes_leidos": 92603786,
+        "filas_leidas": 2000000,
+        "ronda": 5,
+        "segundos": 0.4471
+      }
+    ],
+    "B_particionada": [
+      {
+        "archivos_leidos": 1,
+        "bytes_leidos": 2058206,
+        "filas_leidas": 55555,
+        "particiones_leidas": 1,
+        "ronda": 0,
+        "segundos": 0.1816
+      },
+      {
+        "archivos_leidos": 1,
+        "bytes_leidos": 2058206,
+        "filas_leidas": 55555,
+        "particiones_leidas": 1,
+        "ronda": 1,
+        "segundos": 0.1293
+      },
+      {
+        "archivos_leidos": 1,
+        "bytes_leidos": 2058206,
+        "filas_leidas": 55555,
+        "particiones_leidas": 1,
+        "ronda": 2,
+        "segundos": 0.182
+      },
+      {
+        "archivos_leidos": 1,
+        "bytes_leidos": 2058206,
+        "filas_leidas": 55555,
+        "particiones_leidas": 1,
+        "ronda": 3,
+        "segundos": 0.2246
+      },
+      {
+        "archivos_leidos": 1,
+        "bytes_leidos": 2058206,
+        "filas_leidas": 55555,
+        "particiones_leidas": 1,
+        "ronda": 4,
+        "segundos": 0.1787
+      },
+      {
+        "archivos_leidos": 1,
+        "bytes_leidos": 2058206,
+        "filas_leidas": 55555,
+        "particiones_leidas": 1,
+        "ronda": 5,
+        "segundos": 0.2022
+      }
+    ]
+  },
+  "datos": "sintéticos, 2000000 filas, semilla 2026, 36 meses, 3 clínicas; 2000000 filas, 36 meses",
+  "fecha": "20261206T224311Z",
+  "filas": 2000000,
+  "maquina": {
+    "cpu": "Intel(R) Core(TM) i3-9100F CPU @ 3.60GHz (4 núcleos)",
+    "docker_cpus": 4,
+    "docker_memoria_gib": 7.73,
+    "nota": "Medido con la pila completa de MediCitas levantada (Etapa 1, Airflow, Superset, Thrift)",
+    "ram_gb": 15.9
+  },
+  "mes": "2025-11",
+  "meses": 36,
+  "plan": {
+    "A_sin_particion": [
+      "+- FileScan parquet [clinic_id#172,estado#178,anticipacion_horas#184,mes_atencion#188] Batched: true, DataFilters: [isnotnull(clinic_id#172), isnotnull(mes_atencion#188), (clinic_id#172 = aaaaaaaa-aaaa-4aaa-8aaa-..., Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/experimentos/particiones/20261206T224311Z/datos/sin_particion], PartitionFilters: [], PushedFilters: [IsNotNull(clinic_id), IsNotNull(mes_atencion), EqualTo(clinic_id,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaa..., ReadSchema: struct<clinic_id:string,estado:string,anticipacion_horas:double,mes_atencion:string>"
+    ],
+    "B_particionada": [
+      "+- FileScan parquet [clinic_id#208,estado#214,anticipacion_horas#220,mes_atencion#224] Batched: true, DataFilters: [isnotnull(clinic_id#208), (clinic_id#208 = aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/experimentos/particiones/20261206T224311Z/datos/particionada], PartitionFilters: [isnotnull(mes_atencion#224), (mes_atencion#224 = 2025-11)], PushedFilters: [IsNotNull(clinic_id), EqualTo(clinic_id,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa)], ReadSchema: struct<clinic_id:string,estado:string,anticipacion_horas:double>"
+    ]
+  },
+  "repeticiones": 5,
+  "resultado": [
+    {
+      "anticipacion_promedio_horas": 361.8513384700929,
+      "attended": 11259,
+      "ausentismo": 0.1992745892895242,
+      "booked": 8319,
+      "cancelacion": 0.11112876320597347,
+      "cancelled": 2798,
+      "citas": 27982,
+      "no_show": 2802,
+      "rescheduled": 2804
+    }
+  ],
+  "resultados_iguales": true,
+  "resumen": {
+    "A_sin_particion": {
+      "archivos_leidos": 36,
+      "bytes_leidos": 92603786,
+      "corridas": 5,
+      "desvio": 0.2411,
+      "filas_leidas": 2000000,
+      "frio_segundos": 0.6016,
+      "maximo": 0.909,
+      "media": 0.5837,
+      "mediana": 0.4471,
+      "minimo": 0.3884,
+      "particiones_leidas": null
+    },
+    "B_particionada": {
+      "archivos_leidos": 1,
+      "bytes_leidos": 2058206,
+      "corridas": 5,
+      "desvio": 0.0354,
+      "filas_leidas": 55555,
+      "frio_segundos": 0.1816,
+      "maximo": 0.2246,
+      "media": 0.1834,
+      "mediana": 0.182,
+      "minimo": 0.1293,
+      "particiones_leidas": 1
+    }
+  }
+}

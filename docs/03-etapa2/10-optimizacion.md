@@ -51,8 +51,11 @@ docker compose --profile experimento run --rm optimizacion --origen warehouse --
 Imprime el resumen en Markdown y deja `informe.json` (corridas crudas, plan y condiciones) e `informe.md` en `/data/experimentos/particiones/<fecha>/`, dentro del volumen `olap_data`. Para copiarlo a la carpeta del proyecto:
 
 ```powershell
-docker compose --profile experimento run --rm --entrypoint cat optimizacion /data/experimentos/particiones/<fecha>/informe.json > docs/03-etapa2/evidencias/e2-12-<nombre>.json
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+docker compose --profile experimento run --rm --entrypoint cat optimizacion /data/experimentos/particiones/<fecha>/informe.json | Set-Content -Encoding utf8 docs/03-etapa2/evidencias/e2-12-<nombre>.json
 ```
+
+La primera línea hace que PowerShell lea la salida de Docker como UTF-8; sin ella, las tildes del informe llegan rotas (`sint├®ticos`).
 
 Sin Docker: `MEDICITAS_DATA_DIR=<carpeta> PYTHONPATH=spark/jobs python -m medicitas_etl.optimizacion ...`.
 
@@ -78,16 +81,35 @@ Linux, 2 vCPU, 7 GB de RAM; Java 21, Python 3.13 y PySpark 3.5.3 en modo `local[
 | A | 0,667 | 0,411 | 0,412 | 0,381 | 0,352 | 0,319 |
 | B | 0,199 | 0,147 | 0,120 | 0,131 | 0,113 | 0,128 |
 
-### Pila del proyecto
+### Pila del proyecto (6 de diciembre de 2026)
 
-Pendiente: correr el comando de arriba en la máquina del grupo, guardar el JSON en `evidencias/` y completar esta tabla. Hay que declarar CPU, RAM y la memoria asignada a Docker.
+Windows, Intel Core i3-9100F a 3,60 GHz (4 núcleos), 15,9 GB de RAM; Docker con 4 CPU y 7,7 GiB. Comando: `docker compose --profile experimento run --rm optimizacion --filas 2000000 --repeticiones 5`, en la imagen de Airflow (Java 21, PySpark 3.5.3, `local[2]`), **con toda la pila de MediCitas levantada**. Mismos datos y misma consulta que la medición anterior. JSON: [`evidencias/e2-12-particiones-sintetico-2M-pila.json`](evidencias/e2-12-particiones-sintetico-2M-pila.json) (se corrigieron las tildes del campo `datos`, que llegaron rotas al copiarlo desde PowerShell).
+
+| Métrica | A: sin partición | B: particionada | B frente a A |
+| --- | --- | --- | --- |
+| Mediana de 5 corridas | 0,447 s | 0,182 s | **2,46× más rápida** |
+| Media ± desvío | 0,584 ± 0,241 s | 0,183 ± 0,035 s | |
+| Mínimo / máximo | 0,388 / 0,909 s | 0,129 / 0,225 s | |
+| Primera corrida, en frío | 0,602 s | 0,182 s | 3,3× |
+| Archivos leídos | 36 | 1 | 36 veces menos |
+| Bytes leídos | 92,6 MB | 2,1 MB | 45 veces menos |
+| Filas que salen del escaneo | 2 000 000 | 55 555 | 36 veces menos |
+| Resultado | igual | igual | equivalentes |
+
+| Corrida | R0 (frío) | R1 | R2 | R3 | R4 | R5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | 0,602 | 0,400 | 0,388 | 0,774 | 0,909 | 0,447 |
+| B | 0,182 | 0,129 | 0,182 | 0,225 | 0,179 | 0,202 |
+
+Resultado de la consulta en ambas variantes: 27 982 citas (11 259 atendidas, 8319 reservadas, 2802 ausentes, 2798 canceladas, 2804 reprogramadas); ausentismo 0,199, cancelación 0,111 y anticipación promedio de 361,9 horas.
 
 ## Interpretación
 
 - **El ahorro de lectura es lineal en la cantidad de meses:** con 36 meses, B lee una partición de 36. Eso se ve en archivos, bytes y filas, que son métricas deterministas: no cambian entre corridas ni entre máquinas.
 - **El tiempo mejora menos (unas 3×) que los bytes (45×)** porque, con este volumen, buena parte de cada consulta es costo fijo: planificar, lanzar el trabajo y agregar. Ese costo es igual en A y en B. Con más historia, o con discos más lentos que la caché de memoria, la diferencia de tiempo crece hacia la de lectura.
 - **Calentamiento:** A baja de 0,41 a 0,32 s a lo largo de las corridas (compilación JIT y caché de disco del sistema), y la primera corrida es la más lenta en ambas. Por eso R0 se excluye y las corridas se intercalan.
-- **Dispersión:** el desvío es de 0,04 s en A y 0,01 s en B, chico frente a la diferencia entre medianas (0,25 s). La conclusión no depende de una corrida con suerte.
+- **Dispersión:** en el entorno de Claude el desvío fue de 0,04 s en A y 0,01 s en B, chico frente a la diferencia entre medianas (0,25 s). En la pila del proyecto A tuvo dos corridas lentas (0,77 y 0,91 s) y un desvío de 0,24 s: la máquina compartía CPU con Airflow, Superset, Thrift Server y los servicios de la Etapa 1. Por eso la comparación usa la **mediana**, que no se mueve con esos picos. B, que lee 45 veces menos, se vio mucho menos afectada (desvío 0,035 s).
+- **Reproducibilidad:** las dos máquinas leyeron exactamente los mismos archivos, bytes y filas, y obtuvieron la misma relación de tiempos (2,5–3×). Los tiempos absolutos cambian con el hardware y la carga; la reducción de lectura no.
 - **Caché:** las corridas calientes leen del caché de páginas del sistema operativo, no del disco. Mide CPU y decodificación de Parquet, que es lo que paga una consulta repetida del dashboard. En frío la ventaja fue de 3,4×.
 
 ## Límites
