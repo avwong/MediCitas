@@ -1,4 +1,4 @@
-"""Línea de comandos que invoca Airflow (docs/03-etapa2/05-airflow.md).
+"""Línea de comandos que invoca Airflow (docs/03-etapa2/06-airflow.md).
 
     python -m medicitas_etl transform --selection <selection.json> --result <reporte.json>
     python -m medicitas_etl validate  --selection <selection.json> --result <reporte.json>

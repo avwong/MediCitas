@@ -1,7 +1,7 @@
 """Las tres etapas que Airflow invoca: transformar, validar y cargar.
 
 Cada una recibe la selección inmutable de lotes que fijó la tarea `extract`
-(docs/03-etapa2/05-airflow.md) y deja su trabajo en
+(docs/03-etapa2/06-airflow.md) y deja su trabajo en
 `/data/staging/<run_key>/<selección>/`. Ninguna etapa modifica lo visible salvo
 `load`, que publica con el protocolo de `publicacion.py`.
 """

@@ -1,6 +1,6 @@
 # Origen OLTP y extracción por lotes
 
-Este componente de Isaac prepara el origen (E2-1), extrae el histórico y los incrementos (E2-2, E2-3 y la parte de E2-4 de extracción), y limita los permisos ETL (parte de E2-10). Produce lotes crudos Parquet con checkpoint recuperable. La coordinación está en [Airflow](05-airflow.md); la integración del warehouse sigue pendiente y todavía no se acredita un recorrido OLAP completo.
+Este componente prepara el origen (E2-1), extrae el histórico y los incrementos (E2-2, E2-3 y la parte de E2-4 de extracción), y limita los permisos ETL (parte de E2-10). Produce lotes crudos Parquet con checkpoint recuperable. La coordinación está en [Airflow](06-airflow.md) y la transformación y publicación de esos lotes en [08-etl-warehouse.md](08-etl-warehouse.md).
 
 La interfaz sigue [el contrato, secciones 2 y 5](01-contratos.md). No se modifican el SCD2, los indicadores ni el conjunto de control.
 
@@ -165,7 +165,7 @@ El wrapper resuelve el Compose principal usando solo `.env.example`, elimina nom
 
 Verificación del 5 de diciembre de 2026: pasaron la suite de origen, `go test ./...`, `go vet ./...` y las ocho suites de integración de la Etapa 1. En esta rama el wrapper completo terminó con salida 0 y limpió su proyecto en 273,0 segundos, incluida la recompilación de servicios y verificadores. Entorno: Go 1.27.0 en Windows, PostgreSQL 17.11, Docker Compose 5.6.1 y 5,79 GiB disponibles para Docker. Ese tiempo es de verificación, no una medición de rendimiento OLAP.
 
-La suite de extracción levanta **otra base efímera**, ejecuta primero toda la suite de origen y después las pruebas Python con conexiones ETL reales. No necesita los componentes pendientes de los compañeros:
+La suite de extracción levanta **otra base efímera**, ejecuta primero toda la suite de origen y después las pruebas Python con conexiones ETL reales. No necesita el warehouse ni Superset:
 
 ```sh
 docker compose -p medicitas-extract-check -f tests/extract/docker-compose.yml up -d --force-recreate postgres
@@ -192,13 +192,12 @@ Medición final de la suite del 5 de diciembre de 2026: **18 pruebas pasaron en 
 | Inicial | 39 | 271 ms | 2,8 ms | 34,4 ms | <0,1 ms | 200,9 ms | 20,9 ms |
 | Incremental vacío | 0 | 261 ms | 2,4 ms | 20,3 ms | 200,6 ms | 15,2 ms | 12,0 ms |
 
-Son muestras locales, no percentiles ni una garantía de capacidad. En estas corridas domina la lectura/validación de Parquet: del lote nuevo en el inicial y de la cadena previa en el incremental vacío. Las métricas de espera y pausa se superponen parcialmente y no deben sumarse como fases independientes. La medición de volumen y cualquier optimización deberán repetirse con el generador del bloque posterior.
+Son muestras locales, no percentiles ni una garantía de capacidad. En estas corridas domina la lectura/validación de Parquet: del lote nuevo en el inicial y de la cadena previa en el incremental vacío. Las métricas de espera y pausa se superponen parcialmente y no deben sumarse como fases independientes. La medición con volumen está en [07-entorno-reproducible.md](07-entorno-reproducible.md) y la optimización de Spark en [10-optimizacion.md](10-optimizacion.md).
 
-## Límites y continuidad
+## Relación con los demás componentes
 
-- El último commit anterior a la incorporación de contratos OLAP en la historia revisada es `a25cbe3c625df178ddc383884778700f63002539`. Es una referencia candidata de la Etapa 1; sin evidencia de la entrega oficial no se crea un tag de entrega.
-- No se ha recibido el entorno base del docente. Es necesario para la integración posterior de Spark, Hive, Thrift Server y Superset, no para estas pruebas de PostgreSQL 17.
-- La orquestación está descrita en [05-airflow.md](05-airflow.md). El generador de volumen y la integración final de componentes corresponden al bloque posterior de Isaac.
-- Andrés mantiene ETL/warehouse; Alina mantiene SCD2/indicadores/Superset. Una interfaz mínima pendiente de sus implementaciones debe identificarse como tal y no usarse para afirmar un recorrido real exitoso.
+- La orquestación está descrita en [06-airflow.md](06-airflow.md); el generador de volumen y el arranque de la pila completa, en [07-entorno-reproducible.md](07-entorno-reproducible.md).
+- El ETL, el warehouse y la publicación están en [08-etl-warehouse.md](08-etl-warehouse.md); el SCD2, los indicadores y Superset, en sus guías ([índice](00-arquitectura-y-entrega.md)).
+- El entorno base del docente no se suministró; las versiones usadas están en [00-arquitectura-y-entrega.md](00-arquitectura-y-entrega.md).
 
 Referencias técnicas: [orden de triggers de PostgreSQL 17](https://www.postgresql.org/docs/17/sql-createtrigger.html), [permisos por columna](https://www.postgresql.org/docs/17/sql-grant.html), [políticas RLS](https://www.postgresql.org/docs/17/ddl-rowsecurity.html), [LOCK y snapshots](https://www.postgresql.org/docs/17/sql-lock.html), [cursores de Psycopg](https://www.psycopg.org/psycopg3/docs/advanced/cursors.html) y [Parquet en Arrow 17](https://arrow.apache.org/docs/17.0/python/parquet.html).

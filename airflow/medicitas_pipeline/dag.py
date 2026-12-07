@@ -15,14 +15,14 @@ def build_dag(dag_id="medicitas_olap", schedule=None):
         schedule = None if configured == "None" else configured
     with DAG(
         dag_id=dag_id,
-        description="Extracción real y coordinación OLAP; integración Spark/warehouse pendiente",
+        description="Extracción por lotes, transformación, validación y publicación del warehouse OLAP",
         start_date=pendulum.datetime(2026, 1, 1, tz="UTC"), schedule=schedule, catchup=False,
         max_active_runs=1, max_active_tasks=1, is_paused_upon_creation=True,
-        default_args={"owner": "isaac", "retries": 2,
+        default_args={"owner": "medicitas", "retries": 2,
                       "retry_delay": timedelta(seconds=int(os.environ.get("MEDICITAS_RETRY_SECONDS", "30"))),
                       "execution_timeout": timedelta(seconds=int(os.environ.get("MEDICITAS_TASK_TIMEOUT_SECONDS", "2100")))},
         params={"selector": Param({"mode": "auto"}, **SELECTOR_SCHEMA)},
-        tags=["medicitas", "etapa2", "isaac"],
+        tags=["medicitas", "etapa2"],
     ) as dag:
         @task(task_id="extract", multiple_outputs=False)
         def extraction():

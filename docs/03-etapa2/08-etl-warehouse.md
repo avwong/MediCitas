@@ -1,6 +1,6 @@
 # ETL, warehouse y publicación
 
-Componente de Andrés: E2-4, E2-5, E2-7, E2-8 y, en parte, E2-11. Contrato: [01-contratos.md](01-contratos.md), secciones 2 y 3. Orquestación: [05-airflow.md](05-airflow.md).
+Componente de E2-4, E2-5, E2-7, E2-8 y, en parte, E2-11. Contrato: [01-contratos.md](01-contratos.md), secciones 2 y 3. Orquestación: [06-airflow.md](06-airflow.md).
 
 ## Qué hace
 
@@ -38,13 +38,13 @@ Airflow invoca `python -m medicitas_etl <etapa> --selection <selection.json> --r
 **transform.** Procesa los lotes de la selección en orden:
 
 1. Lee cada entidad con esquema explícito y comprueba el conteo contra el manifiesto. Un lote sin manifiesto `COMPLETE`, con un archivo declarado inexistente o con otro conteo detiene el job.
-2. Aplica las fotos de clínicas y servicios (SCD1, claves estables) y de profesionales (SCD2 de Alina).
+2. Aplica las fotos de clínicas y servicios (SCD1, claves estables) y de profesionales (SCD2, [02-scd2-profesional.md](02-scd2-profesional.md)).
 3. Envía a `ctl_cuarentena` los registros inválidos, con el primer código que incumplen (contrato, sección 1.4) y la fila original en JSON.
 4. Deduplica: dentro del lote gana la versión más alta de cada cita. Las copias con la misma versión son duplicados y las menores, obsoletas.
 5. Compara con `version_aplicada` del warehouse y de los lotes anteriores de la misma selección: mayor = nuevo o actualizado; igual = duplicado; menor = obsoleto. Por eso la deduplicación funciona **entre ejecuciones** y una versión antigua nunca revierte un estado.
 6. Arma las filas de `fact_cita`. Una cita nueva toma la versión del profesional vigente en `creada_en`; una ya conocida **conserva** su `profesional_sk`. Fechas y mes de atención se calculan en la zona horaria de la clínica.
 
-En modo automático, Airflow reenvía toda la cadena de lotes. Los ya `COMPLETADO` en `ctl_lote` se omiten: ese es el estado durable de aplicación que [05-airflow.md](05-airflow.md) dejaba pendiente. Pedir un lote o un periodo concreto los **reprocesa**; por la regla de versiones, no cambia nada.
+En modo automático, Airflow reenvía toda la cadena de lotes. Los ya `COMPLETADO` en `ctl_lote` se omiten: `ctl_lote` es el estado durable de aplicación que usa [06-airflow.md](06-airflow.md). Pedir un lote o un periodo concreto los **reprocesa**; por la regla de versiones, no cambia nada.
 
 **validate.** Revisa la preparación antes de publicar: `appointment_id` único, campos obligatorios, estados del contrato, cita `booked` sin cierre, mes coherente con la fecha, referencias a las tres dimensiones y a `dim_fecha`, claves de las dimensiones sin repetir, SCD2 sin solapes ni huecos y con una sola versión actual, e invariantes de `ctl_lote`. Cualquier falla detiene el DAG antes de `load`.
 
@@ -74,7 +74,7 @@ Los jobs cambian el catálogo desde otro proceso. Por defecto, Thrift Server rec
 
 Ese TTL no basta solo: cada tabla expira por separado, así que un lector podía ver particiones nuevas con la compuerta todavía en `DISPONIBLE`. Por eso la publicación **espera más que el TTL dos veces** (`MEDICITAS_ESPERA_CACHE_SEGUNDOS`, 3 s): después de bloquear, para que todos vean el bloqueo antes de tocar datos, y antes de liberar, para que nadie combine la compuerta abierta con una ubicación vieja. Una publicación tarda unos 6 s más a cambio de no mostrar nunca un resultado parcial.
 
-La caché de Superset es de Alina ([04-dashboard-superset.md](04-dashboard-superset.md)): guarda resultados 60 s y no se invalida activamente. Un resultado en caché es completo (anterior a la publicación), nunca parcial. Durante el bloqueo, una consulta nueva falla en lugar de mostrar una mezcla.
+La caché de Superset ([04-dashboard-superset.md](04-dashboard-superset.md)) guarda resultados 60 s y no se invalida activamente. Un resultado en caché es completo (anterior a la publicación), nunca parcial. Durante el bloqueo, una consulta nueva falla en lugar de mostrar una mezcla.
 
 ## Tablas de control
 
@@ -85,7 +85,7 @@ La caché de Superset es de Alina ([04-dashboard-superset.md](04-dashboard-super
 
 ## Ejecución
 
-Activar la entrada OLAP según [06-entorno-reproducible.md](06-entorno-reproducible.md#conexión-preparada) y, en `.env`:
+`.env.example` ya trae la entrada OLAP activa ([07-entorno-reproducible.md](07-entorno-reproducible.md)); en un `.env` anterior, agregar:
 
 ```sh
 COMPOSE_FILE=docker-compose.olap.yml
@@ -174,11 +174,11 @@ Resultado del 6 de diciembre de 2026 en la máquina del grupo (i3-9100F, Docker 
 | CA4 bloqueo tras matar load | Tras `kill -9` en plena publicación, las consultas solo vieron el rechazo de la compuerta |
 | CA4 recuperación | DAG en verde con 2 intentos de `load`; 117 → 118 citas; `ctl_estado_dw` en `DISPONIBLE` |
 
-## Pendiente y límites
+## Límites
 
-- **Recorrido en Docker verificado a mano el 6 de diciembre de 2026** en la máquina del grupo: el DAG terminó en verde, publicó 113 citas de la semilla y un incremental vacío, y Thrift Server rechazó con la compuerta una consulta hecha durante la publicación. `scripts/verify-warehouse.ps1` automatiza CA1, CA2 y CA4, y pasó completo ese mismo día (sección anterior).
+- **Recorrido en Docker verificado el 6 de diciembre de 2026** en la máquina del grupo: el DAG terminó en verde, publicó 113 citas de la semilla y un incremental vacío, y Thrift Server rechazó con la compuerta una consulta hecha durante la publicación. `scripts/verify-warehouse.ps1` automatiza CA1, CA2 y CA4, y pasó completo ese mismo día (sección anterior).
 - **Volumen del metastore creado antes de este cambio:** si `hive_metastore_db` se creó con la creación automática del esquema, el script ya no se ejecuta y el metastore puede quedar a medias. Se borra solo ese volumen (los metadatos se regeneran con `warehouse-init`; los Parquet viven en `olap_data`): `docker compose down`, `docker volume rm medicitas_hive_metastore_db` y `docker compose up -d`.
-- E2-12 (optimización medida) está en [10-optimizacion.md](10-optimizacion.md). CA2 de extremo a extremo queda para la integración.
+- E2-12 (optimización medida) está en [10-optimizacion.md](10-optimizacion.md).
 - La limpieza conserva la versión vigente y la anterior; no hay una política de retención configurable.
 - `ctl_lote` guarda la ejecución que aplicó cada lote, no cada reproceso.
 - El candado de publicación es un archivo del volumen compartido: sirve porque todo corre en una máquina.

@@ -81,7 +81,7 @@ def aplicar_servicios(actual, foto):
 
 
 def aplicar_profesionales(actual, foto):
-    """Delegado al SCD2 de Alina (`spark/jobs/scd2_profesional.py`)."""
+    """Delegado al SCD2 de profesional (`spark/jobs/scd2_profesional.py`)."""
     return aplicar_instantanea(actual, foto.filter(F.col("id").isNotNull()))
 
 
