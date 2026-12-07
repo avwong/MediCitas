@@ -1,5 +1,6 @@
 # Reutiliza los servicios reales de Airflow. Origen y metadatos son efímeros;
 # ningún puerto del host ni volumen del proyecto de desarrollo se comparte.
+# Los comandos del ETL quedan vacíos: la suite prueba la coordinación sin los jobs.
 services:
   postgres:
     image: postgres:17-alpine
@@ -43,6 +44,9 @@ services:
     environment:
       MEDICITAS_SCHEDULE: None
       MEDICITAS_RETRY_SECONDS: "10"
+      MEDICITAS_TRANSFORM_COMMAND: ""
+      MEDICITAS_VALIDATE_COMMAND: ""
+      MEDICITAS_LOAD_COMMAND: ""
     volumes:
       - ./scheduled_check.py:/opt/airflow/dags/scheduled_check.py:ro
     depends_on: !override
@@ -59,6 +63,9 @@ services:
     environment:
       MEDICITAS_SCHEDULE: None
       MEDICITAS_RETRY_SECONDS: "10"
+      MEDICITAS_TRANSFORM_COMMAND: ""
+      MEDICITAS_VALIDATE_COMMAND: ""
+      MEDICITAS_LOAD_COMMAND: ""
     volumes:
       - ./scheduled_check.py:/opt/airflow/dags/scheduled_check.py:ro
   test:
@@ -68,6 +75,9 @@ services:
     environment:
       MEDICITAS_SCHEDULE: None
       MEDICITAS_RETRY_SECONDS: "10"
+      MEDICITAS_TRANSFORM_COMMAND: ""
+      MEDICITAS_VALIDATE_COMMAND: ""
+      MEDICITAS_LOAD_COMMAND: ""
       MEDICITAS_API_URL: http://airflow-api:8080
     volumes:
       - ../..:/repo:ro
