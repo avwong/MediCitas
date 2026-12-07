@@ -1,4 +1,4 @@
-"""Selección recuperable de crudo y enlace explícito con jobs externos pendientes."""
+"""Selección recuperable de crudo y enlace explícito con los jobs del ETL."""
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -232,7 +232,7 @@ def external_stage(directory, stage, reference):
     verify_reference(directory, reference)
     value = os.environ.get("MEDICITAS_" + stage.upper() + "_COMMAND", "")
     if not value:
-        raise PendingIntegration(f"Integración pendiente: configurar el job real de {stage}; no se produjo warehouse")
+        raise PendingIntegration(f"Falta configurar el comando de {stage} (MEDICITAS_{stage.upper()}_COMMAND); no se produjo warehouse")
     try:
         command = json.loads(value)
     except ValueError as exc:

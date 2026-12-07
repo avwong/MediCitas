@@ -13,6 +13,7 @@ Una cita se analiza por la especialidad que tenía el profesional **cuando se cr
 | `spark/jobs/scd2_profesional.py` | `aplicar_instantanea(dim_actual, instantanea)`: función pura sobre DataFrames. No lee ni escribe archivos. |
 | `tests/scd2/test_dim_profesional.py` | 16 pruebas contra `datos/control/esperado/dim_profesional.csv` |
 | `tests/scd2/Dockerfile`, `tests/scd2/docker-compose.yml` | Entorno con Java 17 y PySpark 3.5.3 para correr las pruebas |
+| `tests/scd2_etl/test_scd2_en_el_warehouse.py` | Prueba con el pipeline completo: OLTP, DAG de Airflow, warehouse en Hive Metastore y consulta por Spark Thrift Server |
 
 La función recibe la dimensión actual (vacía en la primera carga) y la foto completa de `practitioners` de un lote, y devuelve la dimensión nueva. El ETL decide dónde guardar el Parquet y cómo registrarlo en Hive Metastore; el módulo no depende de eso.
 
@@ -57,6 +58,26 @@ docker compose -f tests/scd2/docker-compose.yml run --rm --build pruebas-scd2
 | `test_actualizar_el_estado_no_mueve_la_cita_de_version` | #06 y #08 (actualizadas después del cambio) siguen en Pediatría |
 | `test_frontera_exacta_del_cambio` | `created_at` igual al cambio pertenece a la versión nueva (inicio inclusivo, fin exclusivo) |
 
-El cruce de referencia de esas dos últimas pruebas vive en el propio archivo de pruebas y es independiente del cruce del ETL. La prueba que compara las asociaciones de los hechos cargados por el ETL con este resultado es una prueba de integración aparte.
+El cruce de referencia de esas dos últimas pruebas vive en el propio archivo de pruebas y es independiente del cruce del ETL; la sección 6 comprueba el cruce real del ETL.
 
 Para confirmar que las pruebas detectan errores, se desactivó temporalmente la regla de cierre de versiones (`cambia = F.lit(False)`) y fallaron `test_coincide_con_el_esperado`, `test_mora_tiene_dos_versiones_consecutivas` y `test_cada_cita_conserva_su_version_historica`.
+
+## 6. Prueba con el pipeline completo
+
+Las pruebas anteriores validan la función con el conjunto de control. Esta comprueba que, en la pila real, el ETL asocia cada hecho a la versión del profesional vigente en su instante de negocio (`creada_en`) y que la asociación sobrevive a cambios posteriores.
+
+```powershell
+docker compose up -d --build spark-thrift airflow-api airflow-scheduler airflow-dag-processor
+python -m pytest tests/scd2_etl -v -p no:cacheprovider
+```
+
+Requiere la pila con `COMPOSE_FILE=docker-compose.olap.yml`, las variables de `.env` en el entorno y el DAG `medicitas_olap` sin ejecuciones en curso. Cada ejecución crea un profesional y dos citas sintéticas con identificadores nuevos en la Clínica Demo, así que se puede repetir sobre la misma pila. Las citas no se pueden borrar del OLTP (un trigger lo impide), por lo que quedan como datos de prueba.
+
+| Paso | Qué se hace en el OLTP | Qué se comprueba en el warehouse |
+| --- | --- | --- |
+| 1 | Profesional nuevo en Medicina general y cita C1; DAG | Una versión, `vigente_desde = 1900-01-01`, `vigente_hasta = 9999-12-31`, actual; C1 apunta a ella |
+| 2 | Cambio a Cardiología, cita C2 y cancelación de C1; DAG | Dos versiones contiguas sin solape; la nueva empieza exactamente en el `updated_at` del cambio en el OLTP; la clave de la primera no cambia; C1 queda `cancelled` (versión 2 de la cita) y conserva la versión 1 del profesional; C2 toma la versión 2 |
+| 3 | Mismo cambio otra vez (misma especialidad); DAG | Ninguna versión nueva, mismas claves, mismos hechos y una sola fila por cita |
+
+Las consultas pasan por Spark Thrift Server, el mismo punto que usa Superset, y por las vistas con compuerta (`dim_profesional`, `fact_cita`).
+

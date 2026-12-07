@@ -29,21 +29,21 @@ Empezar por [00-arquitectura-y-entrega.md](03-etapa2/00-arquitectura-y-entrega.m
 
 | Documento | Qué contiene |
 |---|---|
-| [00-arquitectura-y-entrega.md](03-etapa2/00-arquitectura-y-entrega.md) | Arquitectura implementada, versiones y puertos, arranque, recursos, tags de entrega, cambios respecto de la Etapa 1 y dónde está cada entregable. |
+| [00-arquitectura-y-entrega.md](03-etapa2/00-arquitectura-y-entrega.md) | Arquitectura implementada, versiones y puertos, arranque, recursos, cambios respecto de la Etapa 1 y dónde está cada entregable. |
 | [01-contratos.md](03-etapa2/01-contratos.md) | Contratos de datos de la Etapa 2 (OLAP): lote crudo, warehouse, conjunto de control, cambios en el OLTP e indicadores. |
 | [02-scd2-profesional.md](03-etapa2/02-scd2-profesional.md) | Dimensión de profesional con SCD tipo 2: reglas aplicadas, límites y pruebas. |
 | [03-indicadores.md](03-etapa2/03-indicadores.md) | Los cuatro indicadores en Spark SQL: fórmulas, denominador nulo, desgloses, límites y pruebas. |
 | [04-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) | Dashboard de Superset: gráficos, filtros, última carga, caché, importación automática y ejecución. |
-| [04-origen-extraccion.md](03-etapa2/04-origen-extraccion.md) | Versionado y roles ETL, extracción histórica/incremental, corte consistente, Parquet, recuperación, comandos y pruebas aisladas con PySpark. |
-| [05-airflow.md](03-etapa2/05-airflow.md) | DAG, selección y reproceso, reintentos, métricas, ejecución real y conexión con los jobs de Spark. |
-| [06-entorno-reproducible.md](03-etapa2/06-entorno-reproducible.md) | Arranque, persistencia, verificación aislada y evidencia de Isaac. |
-| [07-etl-warehouse.md](03-etapa2/07-etl-warehouse.md) | ETL con PySpark, warehouse en Hive, publicación recuperable por particiones, Thrift Server, comandos y pruebas (incluidas CA1, CA2 y CA4 sobre la pila real). |
-| [08-seguridad-superset.md](03-etapa2/08-seguridad-superset.md) | Seguridad de Superset: roles por clínica, RLS, sin SQL Lab, sin tablas base y pruebas CA7. |
-| [09-trazabilidad-etapa2.md](03-etapa2/09-trazabilidad-etapa2.md) | Matriz requisito–prueba–evidencia de la Etapa 2: E2, CA y SCD tipo 2 con su preparación y resultado. |
+| [05-origen-extraccion.md](03-etapa2/05-origen-extraccion.md) | Versionado y roles ETL, extracción histórica/incremental, corte consistente, Parquet, recuperación, comandos y pruebas aisladas con PySpark. |
+| [06-airflow.md](03-etapa2/06-airflow.md) | DAG, selección y reproceso, reintentos, métricas, ejecución real y conexión con los jobs de Spark. |
+| [07-entorno-reproducible.md](03-etapa2/07-entorno-reproducible.md) | Arranque, persistencia, verificación aislada y evidencia de arranque y volumen. |
+| [08-etl-warehouse.md](03-etapa2/08-etl-warehouse.md) | ETL con PySpark, warehouse en Hive, publicación recuperable por particiones, Thrift Server, comandos y pruebas (incluidas CA1, CA2 y CA4 sobre la pila real). |
+| [09-seguridad-superset.md](03-etapa2/09-seguridad-superset.md) | Seguridad de Superset: roles por clínica, RLS, sin SQL Lab, sin tablas base y pruebas CA7. |
 | [10-optimizacion.md](03-etapa2/10-optimizacion.md) | Optimización medida (E2-12): poda de particiones por mes, condiciones, resultados e interpretación. |
+| [11-trazabilidad-etapa2.md](03-etapa2/11-trazabilidad-etapa2.md) | Matriz requisito–prueba–evidencia de la Etapa 2: E2, CA y SCD tipo 2 con su preparación y resultado. |
 | [Generador de rendimiento](../datos/rendimiento/README.md) | Volumen, semilla, periodos, carga sintética aislada y reproducción de mediciones. |
 
-`01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP) y crecerá con sus propios documentos (ETL, warehouse); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
+`01-contratos.md` va en `03-etapa2/` y no en `01-diseno/` porque pertenece a otra etapa del proyecto (OLAP), que tiene sus propios documentos (ETL, warehouse, Superset); así `01-diseno/` queda solo con el OLTP. El conjunto de control está descrito en [`datos/control/README.md`](../datos/control/README.md).
 
 ## Si buscas X, ve a Y
 
@@ -66,8 +66,8 @@ Empezar por [00-arquitectura-y-entrega.md](03-etapa2/00-arquitectura-y-entrega.m
 | Historial de versiones del profesional (SCD2) | [03-etapa2/02-scd2-profesional.md](03-etapa2/02-scd2-profesional.md) |
 | Fórmulas y consultas de los indicadores | [03-etapa2/03-indicadores.md](03-etapa2/03-indicadores.md) |
 | Dashboard, filtros, caché y cómo levantar Superset | [03-etapa2/04-dashboard-superset.md](03-etapa2/04-dashboard-superset.md) |
-| Roles, RLS y aislamiento entre clínicas en Superset | [03-etapa2/08-seguridad-superset.md](03-etapa2/08-seguridad-superset.md) |
-| Cómo se transforma, valida y publica el warehouse; recuperación | [03-etapa2/07-etl-warehouse.md](03-etapa2/07-etl-warehouse.md) |
-| Qué prueba cubre cada requisito E2 y criterio CA | [03-etapa2/09-trazabilidad-etapa2.md](03-etapa2/09-trazabilidad-etapa2.md) |
+| Roles, RLS y aislamiento entre clínicas en Superset | [03-etapa2/09-seguridad-superset.md](03-etapa2/09-seguridad-superset.md) |
+| Cómo se transforma, valida y publica el warehouse; recuperación | [03-etapa2/08-etl-warehouse.md](03-etapa2/08-etl-warehouse.md) |
+| Qué prueba cubre cada requisito E2 y criterio CA | [03-etapa2/11-trazabilidad-etapa2.md](03-etapa2/11-trazabilidad-etapa2.md) |
 | Experimento de rendimiento de Spark (E2-12) | [03-etapa2/10-optimizacion.md](03-etapa2/10-optimizacion.md) |
 | Datos de control y resultados esperados | [../datos/control/README.md](../datos/control/README.md) |

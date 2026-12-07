@@ -76,7 +76,7 @@ def generar(spark, filas, semilla, meses=36, inicio="2024-01-01"):
 
     Misma semilla y misma cantidad de filas dan exactamente los mismos datos.
     Reparte las clínicas 5:3:2, los meses de forma uniforme y los estados como
-    el generador de Isaac (40 % atendidas, 30 % reservadas, 10 % de cada uno de
+    el generador de rendimiento (40 % atendidas, 30 % reservadas, 10 % de cada uno de
     los otros tres).
     """
     total = sum(peso for _, peso in CLINICAS)

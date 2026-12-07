@@ -1,7 +1,7 @@
 # Warehouse de la Etapa 2: Hive Metastore, catálogo inicial y Spark Thrift Server.
 #
-# Se usa a través de docker-compose.olap.yml (ver docs/03-etapa2/06-entorno-reproducible.md
-# y docs/03-etapa2/07-etl-warehouse.md). Comparte con el resto de la pila:
+# Se usa a través de docker-compose.olap.yml (ver docs/03-etapa2/07-entorno-reproducible.md
+# y docs/03-etapa2/08-etl-warehouse.md). Comparte con el resto de la pila:
 #   - el volumen `olap_data` en /data (declarado en docker-compose.extract.yml);
 #   - la red `analitica` con Superset (declarada en docker-compose.superset.yml).
 #

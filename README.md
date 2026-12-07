@@ -39,17 +39,17 @@ Para detener sin perder datos, usar `docker compose down` sin `-v`. No borrar vo
 
 El recorrido es OLTP → extracción por lotes → Spark (transformación, validación y publicación) → Parquet catalogado en Hive Metastore → Spark Thrift Server → Superset, coordinado por el DAG `medicitas_olap` de Airflow. La arquitectura, las versiones, los cambios respecto de la Etapa 1 y la lista de entregables están en [`docs/03-etapa2/00-arquitectura-y-entrega.md`](docs/03-etapa2/00-arquitectura-y-entrega.md); el diagrama editable, en [`diagramas/etapa2-arquitectura.excalidraw`](diagramas/etapa2-arquitectura.excalidraw).
 
-Del OLTP solo cambiaron una migración nueva (`0010`, versión y fecha de modificación de citas y profesionales) y los roles de solo lectura `agenda_etl` y `tenancy_etl`. Para actualizar un volumen existente **sin borrarlo**, seguir [la guía de origen y extracción](docs/03-etapa2/04-origen-extraccion.md).
+Del OLTP solo cambiaron una migración nueva (`0010`, versión y fecha de modificación de citas y profesionales) y los roles de solo lectura `agenda_etl` y `tenancy_etl`. Para actualizar un volumen existente **sin borrarlo**, seguir [la guía de origen y extracción](docs/03-etapa2/05-origen-extraccion.md).
 
 | Tarea | Cómo |
 | --- | --- |
-| Cargar el warehouse | En http://localhost:8082, activar `medicitas_olap` y dispararlo (selector `{"mode": "auto"}`). Se puede reprocesar un lote o un periodo sin editar código ([guía de Airflow](docs/03-etapa2/05-airflow.md)) |
+| Cargar el warehouse | En http://localhost:8082, activar `medicitas_olap` y dispararlo (selector `{"mode": "auto"}`). Se puede reprocesar un lote o un periodo sin editar código ([guía de Airflow](docs/03-etapa2/06-airflow.md)) |
 | Consultar el warehouse | `docker compose exec spark-thrift /opt/spark/bin/beeline -u jdbc:hive2://localhost:10000/medicitas_dw -e "SELECT estado, count(*) FROM fact_cita GROUP BY estado;"` |
 | Ver los indicadores | Dashboard en http://localhost:8088 ([guía del dashboard](docs/03-etapa2/04-dashboard-superset.md)) |
 | Generar volumen | [Generador de rendimiento](datos/rendimiento/README.md) |
 | Probar sobre la pila real (CA1, CA2, CA4) | `pwsh -File ./scripts/verify-warehouse.ps1` |
 | Experimento de optimización (E2-12) | `docker compose --profile experimento run --rm optimizacion --filas 2000000 --repeticiones 5` |
-| Pruebas por componente | Extracción, Airflow, ETL, SCD2, indicadores y Superset: comandos en [la matriz de trazabilidad](docs/03-etapa2/09-trazabilidad-etapa2.md) |
+| Pruebas por componente | Extracción, Airflow, ETL, SCD2, indicadores y Superset: comandos en [la matriz de trazabilidad](docs/03-etapa2/11-trazabilidad-etapa2.md) |
 | Regresión de la Etapa 1 (CA8) | `pwsh -File ./scripts/verify-p1-isolated.ps1` |
 | Limpiar sin perder datos | `docker compose down` (sin `-v`) |
 
@@ -358,13 +358,22 @@ internal/audit/          RF19 y almacén RF18
 migrations/<servicio>/   migraciones por base de datos
 seed/                    datos de prueba
 keycloak/                realm, roles y clients
-deploy/                  PostgreSQL, pruebas de infraestructura y proxy
+deploy/                  PostgreSQL, pruebas de infraestructura, proxy, Hive Metastore y Thrift Server
+extract/                 extractor por lotes (Etapa 2)
+airflow/                 DAG medicitas_olap y su coordinación
+spark/jobs/              ETL con PySpark (medicitas_etl) y SCD2 de profesional
+warehouse/ddl/           tablas y vistas con compuerta del warehouse
+superset/                consultas de los indicadores, dashboard, importación automática, roles y RLS
+datos/                   conjunto de control (control/) y generador de volumen (rendimiento/)
+tests/                   pruebas de la Etapa 2 por componente y sobre la pila real
+scripts/                 verificación de la Etapa 1 y de la pila completa
+diagramas/               diagrama editable de la arquitectura de la Etapa 2
 docs/                    diseño (01-diseno/), pruebas (02-pruebas/) y Etapa 2 (03-etapa2/); índice en docs/README.md
 ~~~
 
 ## Estado
 
-| Implementado | Pendiente / integración futura |
+| Implementado | Fuera del alcance |
 |---|---|
 | RF1 a RF17, RF19, RF20 y RF21 | — |
 | RF15 de punta a punta: BD, autorización, API, aislamiento lógico, auditoría de lectura y escritura y verificación de la cita en Agenda | — |
@@ -374,7 +383,7 @@ docs/                    diseño (01-diseno/), pruebas (02-pruebas/) y Etapa 2 (
 | Disponibilidad, reserva y ciclo de vida de la cita con sus invariantes (I1, I2, I3, I4, I7), caché de disponibilidad en Redis (I8) y medición con y sin caché, y datos de ejemplo de horarios, bloqueos y citas | — |
 | Pruebas reales de privilegios, invariantes de auditoría, JWT/proxy, aislamiento multi-tenant, entrega de relays, citas, carrera, caché, historial, agenda del día, conteo por estado y fuga entre clínicas en los cuatro servicios | — |
 | Etapa 2: extracción incremental con corte consistente y recuperación, DAG de Airflow, ETL con PySpark (cuarentena, deduplicación y control de versiones), warehouse en Parquet y Hive Metastore con publicación recuperable, SCD tipo 2, cuatro indicadores en Spark SQL, dashboard de Superset con roles y RLS, y optimización medida | — |
-| Pruebas de la Etapa 2 por componente y sobre la pila real (CA1 a CA8); ver la [matriz de trazabilidad](docs/03-etapa2/09-trazabilidad-etapa2.md) | — |
+| Pruebas de la Etapa 2 por componente y sobre la pila real (CA1 a CA8); ver la [matriz de trazabilidad](docs/03-etapa2/11-trazabilidad-etapa2.md) | — |
 
 ## Declaración de uso de inteligencia artificial
 
@@ -382,13 +391,12 @@ Se usó Claude como asistente durante el proyecto: propuso alternativas de dise�
 
 ### Etapa 2
 
-**Herramientas.** Claude (Anthropic), en claude.ai y en Claude Code. El repositorio incluye en `.claude/` y `.agents/` las instrucciones y habilidades que usamos con el agente para revisar contratos, conciliar indicadores, probar el SCD2 y revisar los PR; no forman parte del sistema en ejecución.
+**Herramientas.** Uso de Claude (Anthropic). El repositorio incluye en `.claude/` y `.agents/` las instrucciones y habilidades que usamos con el agente para revisar contratos, conciliar indicadores, probar el SCD2 y revisar los PR; no forman parte del sistema en ejecución.
 
 **Dónde se usó.**
 
-- Planificación: lectura del enunciado, reparto del trabajo en tres áreas y revisión del reparto contra la rúbrica.
-- ETL, warehouse y optimización (Andrés): Claude propuso las alternativas (dónde ejecutar Spark, cómo publicar sin resultados parciales, Delta Lake e Iceberg, Terraform, nube) con sus ventajas y costos; las decisiones las tomó Andrés. Claude escribió el código de `spark/jobs/medicitas_etl/`, `warehouse/ddl/`, `deploy/warehouse/`, `docker-compose.warehouse.yml`, `tests/etl/`, `scripts/verify-warehouse.ps1` y sus guías, y diagnosticó los fallos que aparecieron al levantar la pila (logging asíncrono del metastore, bloqueo de la creación automática de su esquema, orden de arranque de Superset y la caché de Thrift Server).
-- Origen, extracción, Airflow y entorno (Isaac), y contratos, SCD2, indicadores y Superset (Alina): apoyo en el diseño, el código, las pruebas y la documentación de cada componente.
+- ETL, warehouse y optimización: Claude propuso alternativas (dónde ejecutar Spark, Delta Lake e Iceberg, Terraform, nube) con sus ventajas y costos; las decisiones las tomó el grupo. Claude escribió el código de `spark/jobs/medicitas_etl/`, `warehouse/ddl/`, `deploy/warehouse/`, `docker-compose.warehouse.yml`, `tests/etl/`, `scripts/verify-warehouse.ps1` y sus guías.
+- Origen, extracción, Airflow y entorno, y contratos, SCD2, indicadores y Superset: apoyo en el diseño, el código, las pruebas y la documentación de cada componente.
 
 **Qué verificamos nosotros.**
 

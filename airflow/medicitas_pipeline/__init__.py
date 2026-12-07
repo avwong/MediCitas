@@ -1,1 +1,1 @@
-"""Coordinación de Isaac. No implementa las transformaciones ni el publicador."""
+"""Coordinación del pipeline OLAP. Las transformaciones y la publicación son los jobs de `medicitas_etl`."""

@@ -1,6 +1,6 @@
 # Datos sintéticos de rendimiento
 
-Generador de Isaac para datos de prueba de Etapa 2. Carga PostgreSQL y deja que el extractor real produzca el Parquet contratado. No reemplaza las semillas ni `datos/control/`; tampoco implementa el experimento de optimización de Spark de Andrés.
+Generador de datos de prueba de la Etapa 2. Carga PostgreSQL y deja que el extractor real produzca el Parquet contratado. No reemplaza las semillas ni `datos/control/`. El experimento de optimización de Spark usa su propio conjunto sintético ([10-optimizacion.md](../../docs/03-etapa2/10-optimizacion.md)).
 
 ## Ejecutar
 
@@ -45,7 +45,7 @@ Todas las citas se insertan reservadas y los desenlaces se aplican por `UPDATE`,
 
 La salida JSON incluye parámetros, conteos por clínica/estado/mes UTC, `business_sha256` y `load_seconds`. La huella cubre las columnas de negocio generadas en orden estable. Misma versión de código, parámetros y semilla producen la misma huella; cambiar semilla la cambia. Los timestamps de modificación que mantienen los triggers y los ids/cortes de extracción reflejan el momento real de carga: no se espera igualdad byte a byte del Parquet entre ejecuciones.
 
-`load_seconds` mide generación y confirmación en PostgreSQL, sin build ni inicio de contenedores. El extractor informa por separado espera de bloqueo, pausa de escrituras, validación y tiempo total. Guardar ambas salidas junto con versión del código, recursos Docker y parámetros. Para una comparación de Spark, reutilizar exactamente los mismos lotes y controlar cachés/calentar ambas variantes; esos resultados pertenecen al ETL y no se infieren de la rapidez del generador. Las mediciones verificadas están en [la guía del entorno](../../docs/03-etapa2/06-entorno-reproducible.md).
+`load_seconds` mide generación y confirmación en PostgreSQL, sin build ni inicio de contenedores. El extractor informa por separado espera de bloqueo, pausa de escrituras, validación y tiempo total. Guardar ambas salidas junto con versión del código, recursos Docker y parámetros. Para una comparación de Spark, reutilizar exactamente los mismos lotes y controlar cachés/calentar ambas variantes; esos resultados pertenecen al ETL y no se infieren de la rapidez del generador. Las mediciones verificadas están en [la guía del entorno](../../docs/03-etapa2/07-entorno-reproducible.md).
 
 ## Pruebas y limpieza
 

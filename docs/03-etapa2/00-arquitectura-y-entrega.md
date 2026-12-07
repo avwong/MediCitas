@@ -27,17 +27,17 @@ flowchart LR
     AIR -. load .-> PUB
 ```
 
-| Pieza | Responsable | Guía |
-| --- | --- | --- |
-| Contratos de datos y conjunto de control | Alina | [01-contratos.md](01-contratos.md), [`datos/control/`](../../datos/control/README.md) |
-| Origen (migración `0010`, roles ETL) y extracción por lotes | Isaac | [04-origen-extraccion.md](04-origen-extraccion.md) |
-| Orquestación con Airflow | Isaac | [05-airflow.md](05-airflow.md) |
-| Entorno, generador de volumen y arranque | Isaac | [06-entorno-reproducible.md](06-entorno-reproducible.md), [`datos/rendimiento/`](../../datos/rendimiento/README.md) |
-| ETL con Spark, warehouse, publicación, Hive Metastore y Thrift Server | Andrés | [07-etl-warehouse.md](07-etl-warehouse.md) |
-| Optimización medida (E2-12) | Andrés | [10-optimizacion.md](10-optimizacion.md) |
-| SCD tipo 2 de profesional | Alina | [02-scd2-profesional.md](02-scd2-profesional.md) |
-| Indicadores, dashboard y seguridad de Superset | Alina | [03-indicadores.md](03-indicadores.md), [04-dashboard-superset.md](04-dashboard-superset.md), [08-seguridad-superset.md](08-seguridad-superset.md) |
-| Matriz requisito–prueba–evidencia | Todos | [09-trazabilidad-etapa2.md](09-trazabilidad-etapa2.md) |
+| Pieza | Guía |
+| --- | --- |
+| Contratos de datos y conjunto de control | [01-contratos.md](01-contratos.md), [`datos/control/`](../../datos/control/README.md) |
+| Origen (migración `0010`, roles ETL) y extracción por lotes | [05-origen-extraccion.md](05-origen-extraccion.md) |
+| Orquestación con Airflow | [06-airflow.md](06-airflow.md) |
+| Entorno, generador de volumen y arranque | [07-entorno-reproducible.md](07-entorno-reproducible.md), [`datos/rendimiento/`](../../datos/rendimiento/README.md) |
+| ETL con Spark, warehouse, publicación, Hive Metastore y Thrift Server | [08-etl-warehouse.md](08-etl-warehouse.md) |
+| Optimización medida (E2-12) | [10-optimizacion.md](10-optimizacion.md) |
+| SCD tipo 2 de profesional | [02-scd2-profesional.md](02-scd2-profesional.md) |
+| Indicadores, dashboard y seguridad de Superset | [03-indicadores.md](03-indicadores.md), [04-dashboard-superset.md](04-dashboard-superset.md), [09-seguridad-superset.md](09-seguridad-superset.md) |
+| Matriz requisito–prueba–evidencia | [11-trazabilidad-etapa2.md](11-trazabilidad-etapa2.md) |
 
 ## Arranque
 
@@ -83,32 +83,15 @@ Medición del 6 de diciembre de 2026, con la pila levantada, el warehouse cargad
 
 En reposo la CPU estuvo por debajo del 11 % por contenedor; los picos eran del scheduler de Airflow y su base, que revisan el DAG periódicamente. Durante una corrida del DAG cada etapa arranca además un Spark local en el contenedor del scheduler, con `spark.driver.memory` de 1 GiB (`MEDICITAS_SPARK_DRIVER_MEMORY`); el experimento de optimización usa 2 GiB. Con 7,7 GiB para Docker la pila completa, el DAG, `scripts/verify-warehouse.ps1` y el experimento corrieron sin problemas de memoria. Se recomienda asignar a Docker al menos 6 GiB.
 
-## Versiones entregadas
-
-| Entrega | Commit | Tag |
-| --- | --- | --- |
-| Etapa 1 (OLTP) | `a25cbe3` — *docs: pasar concurrencia y caché a design.md y ampliar la declaración de IA* | `etapa1-entrega` |
-| Etapa 2 (OLAP) | el último de `main` al entregar | `etapa2-entrega` |
-
-Los tags se crean desde una terminal con permiso de escritura en GitHub:
-
-```powershell
-git tag -a etapa1-entrega a25cbe3 -m "Versión entregada de la Etapa 1 (OLTP)"
-git tag -a etapa2-entrega main -m "Versión entregada de la Etapa 2 (OLAP)"
-git push origin etapa1-entrega etapa2-entrega
-```
-
-`git diff etapa1-entrega etapa2-entrega --stat` muestra el incremento completo.
-
 ## Qué cambió respecto de la Etapa 1
 
 **OLTP (lo único que se tocó del núcleo transaccional):**
 
-- Migración nueva `migrations/agenda/0010_olap_source` (con `up` y `down`): `version` y `updated_at` en `appointments`, mantenidas por trigger en la misma transacción de negocio, y `updated_at` en `practitioners`. Ver [04-origen-extraccion.md](04-origen-extraccion.md).
+- Migración nueva `migrations/agenda/0010_olap_source` (con `up` y `down`): `version` y `updated_at` en `appointments`, mantenidas por trigger en la misma transacción de negocio, y `updated_at` en `practitioners`. Ver [05-origen-extraccion.md](05-origen-extraccion.md).
 - Roles de solo lectura `agenda_etl` y `tenancy_etl` (`deploy/postgres/init-databases.sh`, `configure-etl.sql`, `reset-etl-grants.sql`), con políticas RLS de lectura y sin acceso a pacientes ni notas.
 - Solo comentarios en `migrations/agenda/0003_specialties.up.sql` y `cmd/availabilitybench/main.go`, que apuntaban a documentos que se movieron. No cambia el esquema.
 
-Las reservas, sus transacciones, Keycloak, el aislamiento entre clínicas y la caché Redis siguen igual. La regresión de la Etapa 1 (`scripts/verify-p1.sh` o `scripts/verify-p1-isolated.ps1`) los verifica; ver [09-trazabilidad-etapa2.md](09-trazabilidad-etapa2.md), CA8.
+Las reservas, sus transacciones, Keycloak, el aislamiento entre clínicas y la caché Redis siguen igual. La regresión de la Etapa 1 (`scripts/verify-p1.sh` o `scripts/verify-p1-isolated.ps1`) los verifica; ver [11-trazabilidad-etapa2.md](11-trazabilidad-etapa2.md), CA8.
 
 **Nuevo en la Etapa 2:**
 
@@ -129,15 +112,13 @@ Las reservas, sus transacciones, Keycloak, el aislamiento entre clínicas y la c
 | Entregable del enunciado | Dónde |
 | --- | --- |
 | Código, Compose, configuraciones, extracción, DAG, jobs PySpark, DDL, consultas Spark SQL, Thrift Server, exportaciones de Superset, roles y RLS, generadores y pruebas | Este repositorio |
-| Commit o tag de la Etapa 1 y de esta entrega | [Versiones entregadas](#versiones-entregadas) |
 | README reproducible y diagrama | [`README.md`](../../README.md), [Arquitectura](#arquitectura) |
 | Esquemas de extracción, modelo dimensional y diccionario | [01-contratos.md](01-contratos.md) (secciones 2 y 3) |
-| DAG, fórmulas de los indicadores y decisiones | [05-airflow.md](05-airflow.md), [03-indicadores.md](03-indicadores.md), [07-etl-warehouse.md](07-etl-warehouse.md#decisiones) |
-| Particionamiento, ubicaciones Parquet, validaciones de integridad, publicación y recuperación | [07-etl-warehouse.md](07-etl-warehouse.md) |
-| Corte inicial/incremental, idempotencia, orden, fallas y aislamiento | [04-origen-extraccion.md](04-origen-extraccion.md), [07-etl-warehouse.md](07-etl-warehouse.md), [08-seguridad-superset.md](08-seguridad-superset.md) |
-| Matriz requisito–prueba–evidencia | [09-trazabilidad-etapa2.md](09-trazabilidad-etapa2.md) |
+| DAG, fórmulas de los indicadores y decisiones | [06-airflow.md](06-airflow.md), [03-indicadores.md](03-indicadores.md), [08-etl-warehouse.md](08-etl-warehouse.md#decisiones) |
+| Particionamiento, ubicaciones Parquet, validaciones de integridad, publicación y recuperación | [08-etl-warehouse.md](08-etl-warehouse.md) |
+| Corte inicial/incremental, idempotencia, orden, fallas y aislamiento | [05-origen-extraccion.md](05-origen-extraccion.md), [08-etl-warehouse.md](08-etl-warehouse.md), [09-seguridad-superset.md](09-seguridad-superset.md) |
+| Matriz requisito–prueba–evidencia | [11-trazabilidad-etapa2.md](11-trazabilidad-etapa2.md) |
 | Informe de rendimiento | [10-optimizacion.md](10-optimizacion.md) |
 | Conjunto de control con resultados esperados; parámetros y semilla del generador | [`datos/control/`](../../datos/control/README.md), [`datos/rendimiento/`](../../datos/rendimiento/README.md) |
 | Reportes de pruebas y evidencias | Secciones de resultados de cada guía y [`evidencias/`](evidencias/) |
-| Video de hasta diez minutos | Enlace en el README |
 | Declaración de uso de IA | [`README.md`](../../README.md#declaración-de-uso-de-inteligencia-artificial) |
